@@ -992,8 +992,6 @@ end
 -- removal; what remains is the realm-agnostic remainder.
 do
     local helpers = {
-        "scanItemMarkers",
-        "itemHasResilience",
         "itemIsTome",
         "playerKnowsTomeSpell",
         "tomeKind",
@@ -1787,9 +1785,10 @@ do
             "OnShow body must call NS.AddCheckbox (the local lives in WoWClearance_Events.lua)"
         )
         check(
-            "WoWClearance_MerchantPanel.lua uses NS.AddSlider (not bare AddSlider)",
-            codeOnly:find("NS%.AddSlider%(") ~= nil
-                and codeOnly:find("[^.%w_]AddSlider%(") == nil,
+            "WoWClearance_MerchantPanel.lua never calls a bare AddSlider",
+            -- 2026-12: the page has no slider since the speed selector
+            -- replaced it, so only the bare-call ban is still checked.
+            codeOnly:find("[^.%w_]AddSlider%(") == nil,
             "OnShow body must call NS.AddSlider (the local lives in WoWClearance_Events.lua)"
         )
         check(
@@ -2122,6 +2121,31 @@ do
             slSrc:find('CreateFrame%("Frame", "WoWClearanceOptionsAccountWhitelist"') ~= nil,
             "AccountWhitelistPanel frame must live in WoWClearance_SellListPanels.lua"
         )
+        -- 2026-12-05: one Sell List page. The account list is a child view
+        -- of it (not a sidebar page), and opening it by name goes through
+        -- the page with the account scope selected.
+        do
+            local function readAll(path)
+                local fh = io.open(path, "rb")
+                if not fh then
+                    return ""
+                end
+                local s = fh:read("*a") or ""
+                fh:close()
+                return s
+            end
+            local winSrc = readAll("WoWClearance_Window.lua")
+            local evSrc2 = readAll("WoWClearance_Events.lua")
+            check(
+                "Sell List page hosts the account list as a child view",
+                slSrc:find('CreateFrame("Frame", "WoWClearanceOptionsAccountWhitelist", WhitelistPanel)', 1, true) ~= nil
+                    and winSrc:find('"WoWClearanceOptionsWhitelist"', 1, true) ~= nil
+                    and winSrc:find('"WoWClearanceOptionsAccountWhitelist"', 1, true) == nil
+                    and evSrc2:find('frameName == "WoWClearanceOptionsAccountWhitelist"', 1, true) ~= nil
+                    and evSrc2:find("page.ShowSellListScope(account)", 1, true) ~= nil,
+                "The account list must stay a child of the Sell List page, stay out of WC_PANEL_ORDER, and NS.OpenOptionsPanel must open it through the page with the account scope selected (a bare Show() of the child would show nothing)."
+            )
+        end
         local code = (slSrc:gsub("\n%-%-[^\n]*", ""))
         check(
             "WoWClearance_SellListPanels.lua uses NS.CreateListUI (not bare CreateListUI)",
@@ -3465,7 +3489,7 @@ do
                 ItemRecipeSubclass = { Book = 0 },
             },
         }, { __index = _G })
-        local cc = { tomeCache = {}, tomeIsKnownCache = {}, resilienceCache = {} }
+        local cc = { tomeCache = {}, tomeIsKnownCache = {} }
         local chunk = (loadstring or load)(protSrc, "WoWClearance_Protection.lua")
         local loaded = false
         if chunk then
@@ -3686,55 +3710,26 @@ do
 end
 
 -- ---------------------------------------------------------------------------
--- v2.44.0 Test 93: Resilience auto-mark (Murlocked feature).
+-- Test 93: the Resilience auto-mark stays removed (2026-12-05).
 -- ---------------------------------------------------------------------------
--- DB.autoMarkResilience opts the player into a BAG_UPDATE-driven sweep
--- that adds items with a "Resilience" tooltip line to DB.deleteList.
--- Actual destruction still flows through the existing vendor / auto-
--- delete-on-pickup pipelines (both master-Enable-gated since v2.42.1).
+-- Forever gear has no Resilience stat, so the v2.44.0 sweep that added
+-- "Resilience" items to the Delete List could never fire. It was removed
+-- with its tooltip scan; the saved DB.autoMarkResilience is read by nothing.
 do
-    local function fileSrc(path)
-        local fh = io.open(path, "rb")
-        if not fh then return "" end
-        local s = fh:read("*a") or ""
-        fh:close()
-        return s
-    end
-    local ev = fileSrc("WoWClearance_Events.lua")
-    local prot = fileSrc("WoWClearance_Protection.lua")
-    local core = fileSrc("WoWClearance_Core.lua")
-    local kdp = fileSrc("WoWClearance_KeepDeletePanels.lua")
-    check("Test 93a: DB.autoMarkResilience seeded in EnsureDB with default false",
-        ev:find("DB%.autoMarkResilience%s*=%s*false") ~= nil,
-        "must default OFF - the destination is the Delete List, which the player may have curated for other reasons, and an unsolicited auto-mark could surprise them")
-    check("Test 93b: resilienceCache table is declared in Core",
-        core:find("resilienceCache%s*=%s*{}") ~= nil,
-        "the per-itemID cache mirrors the chanceOnHitCache pattern - without it every BAG_UPDATE re-scans every slot's tooltip and the perf cost compounds during AOE loot")
-    check("Test 93c: itemHasResilience helper exists in Protection",
-        prot:find("function WC_compCache%.itemHasResilience%(bag, slot, itemID%)") ~= nil
-            and prot:find("Resilience") ~= nil
-            and prot:find("WC_compCache%.scanBagItem%(bag, slot%)") ~= nil,
-        "the detection must mirror itemHasChanceOnHit: cache-keyed by itemID, routed through scanBagItem (SetOwner-before-SetBagItem invariant from v2.38.3), substring-match on 'Resilience'")
-    check("Test 93d: runAutoMarkResilience exists and gates on master Enable",
-        ev:find("function WC_compCache%.runAutoMarkResilience%(%)") ~= nil
-            and ev:find("WC_IsAddonEnabledForChar") ~= nil
-            and ev:find("DB%.autoMarkResilience") ~= nil,
-        "the sweep must short-circuit when master-disabled (same precedent as v2.42.1 auto-delete) AND when the feature toggle is off")
-    check("Test 93e: runAutoMarkResilience fires from the BAG_UPDATE debounce",
-        ev:find("WC_compCache%.runAutoMarkResilience%(%)") ~= nil,
-        "must run from the coalesced 120ms debounce, not the raw BAG_UPDATE branch - otherwise AOE loot fires the sweep 5+ times in <100ms (the same anti-thrash invariant the auto-delete sweep follows)")
-    check("Test 93f: KeepDeletePanels surfaces the resilience checkbox",
-        kdp:find("WoWClearanceAutoMarkResilienceCB") ~= nil
-            and kdp:find("DB%.autoMarkResilience") ~= nil,
-        "the toggle must live on the Delete List panel next to autoDeleteOnPickup; same enabled-state rule (greyed when 'Allow items to be deleted' is off)")
+    local _, a = src:gsub("runAutoMarkResilience", "")
+    local _, b = src:gsub("itemHasResilience", "")
+    local hits = a + b
+    check("Test 93: runAutoMarkResilience / itemHasResilience stay gone",
+        hits == 0,
+        "the Resilience auto-mark was removed (no Resilience stat on Forever); a reintroduced scan adds a dead deletion path. Found " .. hits .. " mention(s).")
 end
 
 -- ---------------------------------------------------------------------------
 -- v2.44.4 Test 94: announce-auto-delete toggle (ayres ask).
 -- ---------------------------------------------------------------------------
 -- DB.announceAutoDelete gates BOTH the "Auto-deleted X" line from the
--- auto-delete-on-pickup sweep AND the "Marked for deletion (Resilience)"
--- line from the resilience auto-mark sweep. Default true (destructive
+-- auto-delete-on-pickup sweep AND the "Marked for delete" line from the
+-- known-recipe auto-mark sweep. Default true (destructive
 -- actions should be visible by default); player can silence via the
 -- Keep / Delete panel checkbox.
 do
@@ -3754,14 +3749,14 @@ do
     check("Test 94b: 'Auto-deleted' PrintNicef gated on the announce helper (v2.60.0 shape)",
         ev:find("announce and WC_compCache%.shouldAnnounceAutoDelete%(quality%)") ~= nil,
         "the auto-delete-on-pickup chat line must route through WC_compCache.shouldAnnounceAutoDelete(quality) so the per-rarity filter is honoured (v2.60.0) AND the master toggle stays the top-level gate. ayres asked for the master off-switch originally; v2.60.0 layered per-rarity multi-select on top.")
-    check("Test 94c: helper exists + Resilience mark uses it + affix-dupe mark uses it (v2.60.0)",
+    check("Test 94c: helper exists + known-recipe mark uses it (v2.60.0)",
         ev:find("function WC_compCache%.shouldAnnounceAutoDelete%(quality%)") ~= nil
-            and ev:find('Marked for deletion %(Resilience, unsellable%)') ~= nil,
-        "the shared helper MUST exist and both non-executeBagSlotDelete announce sites (Resilience + affix-dupe auto-mark) must route through it. Master toggle (announceAutoDelete) off silences everything; on lets DB.announceAutoDeleteQualities[quality] decide per-rarity.")
+            and ev:find('WC_LogAutoMark%(id, "knownRecipe"%)%s+if WC_compCache%.shouldAnnounceAutoDelete%(quality%) then') ~= nil,
+        "the shared helper MUST exist and the non-executeBagSlotDelete announce site (known-recipe auto-mark) must route through it. Master toggle (announceAutoDelete) off silences everything; on lets DB.announceAutoDeleteQualities[quality] decide per-rarity.")
     check("Test 94d: KeepDeletePanels surfaces the announce checkbox",
         kdp:find("WoWClearanceAnnounceAutoDeleteCB") ~= nil
             and kdp:find("DB%.announceAutoDelete") ~= nil,
-        "the toggle must live on the Delete List panel beneath the two sub-toggles it affects (autoCB + resilienceCB); same enabled-state rule (greyed when 'Allow items to be deleted' is off, since neither announcement can fire without deletion enabled)")
+        "the toggle must live on the Delete List panel beneath the sub-toggles it affects; same enabled-state rule (greyed when 'Allow items to be deleted' is off, since neither announcement can fire without deletion enabled)")
     check("Test 94e: Help FAQ entry exists",
         hp:find('id = "gate%-announce%-auto%-delete"') ~= nil,
         "the toggle needs an in-game explanation so a player who finds it in Interface Options understands what gets silenced. The help entry also documents that the manual vendor-cycle summary and lifetime stats are unaffected.")
@@ -5641,9 +5636,27 @@ do
                     and evSrc:find("local function WC_EffectiveBatchSize") ~= nil
                     and evSrc:find("local batch = WC_EffectiveBatchSize%(%)") ~= nil
                     and evSrc:find("for _ = 1, batch do") ~= nil
-                    and merSrc:find("WoWClearanceTurboModeCB") ~= nil
-                    and merSrc:find("Time between sells") ~= nil,
-                "EnsureDB seeds turboMode=false; WC_EffectiveBatchSize gates on DB.turboMode; worker loops the batch; Merchant panel renders the Turbo checkbox + relabelled slider."
+                    and merSrc:find('key = "turbo"', 1, true) ~= nil
+                    and merSrc:find("DB.turboMode = true", 1, true) ~= nil,
+                "EnsureDB seeds turboMode=false; WC_EffectiveBatchSize gates on DB.turboMode; worker loops the batch; the Merchant panel's speed selector offers Turbo and writes DB.turboMode (2026-12: one selector replaced the slider and the Fast / Turbo boxes)."
+            )
+        end
+
+        -- 2026-12-05: a fresh install applies the Recommended preset
+        -- (silently) through Quickstart's own Apply, so new players' defaults
+        -- equal Recommended and the preset shows as active.
+        do
+            local qsf = io.open("WoWClearance_QuickstartPanel.lua", "rb")
+            local qsSrc = qsf and qsf:read("*a") or ""
+            if qsf then
+                qsf:close()
+            end
+            check(
+                "Test 88l2: fresh install applies the Recommended preset silently",
+                evSrc:find('qs.Apply(qs.PRESETS.recommended.answers, nil, "recommended", true)', 1, true) ~= nil
+                    and qsSrc:find("local function WC_ApplyQuickstart(answers, fixedCaps, presetKey, silent)", 1, true) ~= nil
+                    and qsSrc:find("if NS.PrintNicef and not silent then", 1, true) ~= nil,
+                "The fresh-install branch (DB._needsQuickstartOpen) must apply PRESETS.recommended through NS.Quickstart.Apply with silent=true, so new players' defaults equal Recommended without a chat line."
             )
         end
 
@@ -5976,11 +5989,11 @@ do
         "WC_compCache%.acquireFlushSnapshot%(%)", "")
     check("Test 119d: scanners acquire the shared snapshot lazily",
         consumers >= 8,
-        "expected >= 8 mentions of `WC_compCache.acquireFlushSnapshot()` (the definition plus the seven scanner call sites: auto-open x2, upgrades, pickup-delete, resilience, affix-dupes, grey, known-recipes); found " .. consumers .. ". A scanner reverting to its own nested bag walk reintroduces the multi-walk cost.")
+        "expected >= 8 mentions of `WC_compCache.acquireFlushSnapshot()` (the definition, one comment and six call sites: auto-open x2, upgrades, nextGreyToDelete, known-recipes, Delete Next); found " .. consumers .. ". A scanner reverting to its own nested bag walk reintroduces the multi-walk cost.")
     local _, verifies = src:gsub("GetContainerItemID%(e%.bag, e%.slot%) == id", "")
     check("Test 119e: post-pickup-delete scanners live-verify the slot before acting",
-        verifies >= 3,
-        "resilience / affix-dupes / grey-delete run after the pickup-delete scan can synchronously empty a slot; each must re-verify GetContainerItemID(e.bag, e.slot) == id before tooltip scans or destructive action, or an itemID-keyed cache can be poisoned by an emptied slot. Found " .. verifies .. " of 3.")
+        verifies >= 2,
+        "grey-delete / known-recipes run after the pickup-delete scan can synchronously empty a slot; each must re-verify GetContainerItemID(e.bag, e.slot) == id before tooltip scans or destructive action, or an itemID-keyed cache can be poisoned by an emptied slot. Found " .. verifies .. " of 2.")
     check("Test 119f: openable cache stores only 'never' - openable/LOCKED are NEVER cached (v2.59.3 correction)",
         src:find('WC_compCache%.openableCache%[itemID%] = "openable"') == nil
             and src:find("if sawAnyLine then") ~= nil
@@ -6412,9 +6425,10 @@ end
 -- Test 125 (v2.69.0): combined marker scan + localized bind detection.
 -- ---------------------------------------------------------------------------
 -- (competitive-review A3 + B1) One shared tooltip walk (scanItemMarkers)
--- fills the bind / chance-on-hit / Resilience caches together - the three
--- predicates used to each run their own scanBagItem + 30-line walk on a
--- cold item. Bind matching MUST use the client-localized globals: the old
+-- used to fill the bind / chance-on-hit / Resilience caches together. All
+-- three are gone on Forever (bind type from item info, the rest removed;
+-- the walk itself went with the Resilience auto-mark, 2026-12-05). Bind
+-- matching MUST use the client-localized globals: the old
 -- enUS literals silently degraded every bind filter to "any" on frFR/deDE
 -- clients despite the shipped UI translations.
 do
@@ -6429,10 +6443,6 @@ do
     end
     local pr = fileSrc("WoWClearance_Protection.lua")
     local ev2 = fileSrc("WoWClearance_Events.lua")
-    local _, delegates = (pr .. ev2):gsub("WC_compCache%.scanItemMarkers%(bag, slot, itemID%)", "")
-    check("Test 125b: the Resilience accessor delegates to the combined walk",
-        delegates >= 1,
-        "expected >= 1 delegate call site (itemHasResilience in Protection); found " .. delegates .. ". An accessor growing its own scan loop back reintroduces the redundant per-predicate walks.")
     -- Forever: bind state is per COPY. getBindType must read the slot's
     -- isBound live, and nothing may cache a bound/soulbound reading by
     -- itemID - that poisoned unworn BoE copies to "bop" for the session.
@@ -6444,7 +6454,7 @@ do
     check("Test 125e: the hover-tooltip bind reader never writes bindCache",
         gbtt ~= nil and gbtt:find("bindCache", 1, true) == nil,
         "a hovered copy's Soulbound line is per-copy truth; caching it by itemID is the cross-copy poisoning bug.")
-    check("Test 125f: scanItemMarkers no longer writes bindCache",
+    check("Test 125f: Protection.lua never writes bindCache",
         pr:find("bindCache", 1, true) == nil,
         "bind type comes from GetItemInfo's bindType (itemBindType), not the tooltip walk.")
     check("Test 125c: the live-tooltip bind scanner also uses the localized globals",

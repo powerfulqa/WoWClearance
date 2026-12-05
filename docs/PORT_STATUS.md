@@ -281,6 +281,10 @@ because of where it sits, not because of what it does.
    learned-recipe auto-mark scans, which survive. Deleting it with its
    neighbours would have left a live setting unreachable from the UI, so it
    was re-created outside the run with a comment recording why.
+   **Update 2026-12-05:** the Resilience auto-mark was removed too (owner's
+   decision): Forever is vanilla content and its character sheet lists no
+   Resilience stat, so the scan could never fire. The setting now gates
+   only the learned-recipe scan, which is why it stays.
 
 Reading a WC-TRAP's pointer rather than its headline is what caught both.
 

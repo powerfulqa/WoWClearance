@@ -179,6 +179,21 @@ function NS.OpenOptionsPanel(frameName)
     -- loads first, and the fallback was a restricted call
     -- (C_SettingsUtil.OpenSettingsPanel, HasRestrictions) that the combat-end
     -- drain could have reached outside a hardware event.
+    --
+    -- 2026-12-05: the Account Sell List is a view inside the Sell List page,
+    -- not a page. Opening either list by name opens that page with the
+    -- matching scope selected (the page reads _showAccount when it builds).
+    if frameName == "WoWClearanceOptionsAccountWhitelist" or frameName == "WoWClearanceOptionsWhitelist" then
+        local account = frameName == "WoWClearanceOptionsAccountWhitelist"
+        local page = _G.WoWClearanceOptionsWhitelist
+        if page then
+            page._showAccount = account
+            if page.ShowSellListScope then
+                page.ShowSellListScope(account)
+            end
+        end
+        frameName = "WoWClearanceOptionsWhitelist"
+    end
     NS.ShowStandaloneWindow(frameName)
 end
 
@@ -346,7 +361,6 @@ WC_compCache.settingsProfileFields = {
     markGreyForDeletion = true,
     announceAutoDelete = true,
     announceAutoDeleteQualities = true,
-    autoMarkResilience = true,
     autoMarkKnownUnsellableRecipes = true,
     automarkProtectHighILvl = true,
     -- protections
@@ -940,20 +954,12 @@ local function EnsureDB()
     if type(DB.markGreyForDeletion) ~= "boolean" then
         DB.markGreyForDeletion = false
     end
-    -- v2.44.0: auto-mark PvP gear with Resilience for deletion. Adds
-    -- detected items to DB.deleteList; Delete Next removes them. Default
-    -- OFF - the destination is the user's Delete List, which they
-    -- might have curated for other reasons, and an unsolicited
-    -- auto-mark could surprise them. Asked for by Murlocked: PvP
-    -- gear on PE has sellPrice = 0 and clutters bags after farming.
-    if type(DB.autoMarkResilience) ~= "boolean" then
-        DB.autoMarkResilience = false
-    end
+    -- DB.autoMarkResilience (the Resilience auto-mark, removed 2026-12-05:
+    -- Forever gear has no Resilience stat) stays in old saves, read by nothing.
     -- v2.44.4: announce delete actions in chat. Covers BOTH the
     -- "Deleted X" line from Delete Next AND
-    -- the "Marked for deletion (Resilience, unsellable)" line from
-    -- the resilience auto-mark sweep - same category of "WC just
-    -- touched something" notification. Default ON (the player should
+    -- the "Marked for delete" line from the known-recipe auto-mark
+    -- sweep - same category of "WC just touched something" notification. Default ON (the player should
     -- see destructive actions); ayres asked for the off switch.
     if type(DB.announceAutoDelete) ~= "boolean" then
         DB.announceAutoDelete = true
@@ -1481,15 +1487,8 @@ local function EnsureDB()
             end
         end
     end
-    -- Opt-in tooltip annotation: append the numeric item ID under the WC
-    -- status line on bag-item / item-link tooltips. Useful for filing bug
-    -- reports and for authoring Keep / Sell / Delete entries by ID. Off
-    -- by default; users opt in via the Item Highlighting panel. The line
-    -- rides the same OnTooltipSetItem hook WC already installs, so there
-    -- is no extra hook cost when the toggle is off.
-    if type(DB.showItemIDOnTooltip) ~= "boolean" then
-        DB.showItemIDOnTooltip = false
-    end
+    -- (DB.showItemIDOnTooltip: the "Show item ID in tooltip" option was
+    -- removed 2026-12-05. An old saved value is left in place, read by nothing.)
     -- v0.7.0: "Sold: N  Looted: N" (account-wide counts) on item tooltips.
     if type(DB.showItemStatsOnTooltip) ~= "boolean" then
         DB.showItemStatsOnTooltip = true
@@ -2688,17 +2687,10 @@ WC_compCache.bagUpdateFrame:SetScript("OnUpdate", function(self, elapsed)
     if WC_compCache.repaintSellBorders then
         WC_compCache.repaintSellBorders()
     end
-    -- v2.44.0: auto-mark Resilience PvP gear for deletion. Runs from
-    -- the same debounce so the BAG_UPDATE coalescing applies. The
-    -- helper itself routes through WC_IsAddonEnabledForChar so the
-    -- master Enable toggle vetoes consistently with every other
-    -- destructive path.
-    if WC_compCache.runAutoMarkResilience then
-        WC_compCache.runAutoMarkResilience()
-    end
     -- v2.60.0: auto-mark learned recipes with sellPrice 0 (Sell Known Recipes
-    -- can't move them; they'd sit in bags forever). Same debounce + master-
-    -- gate discipline as the two auto-marks above.
+    -- can't move them; they'd sit in bags forever). Runs from the debounce so
+    -- the BAG_UPDATE coalescing applies, and gates on the master Enable
+    -- toggle like every other destructive path.
     if WC_compCache.runAutoMarkKnownUnsellableRecipes then
         WC_compCache.runAutoMarkKnownUnsellableRecipes()
     end
@@ -3531,7 +3523,7 @@ function WC_compCache.syncEquipmentSets(silent)
     end
     -- v2.50.2: reuse this walk to rebuild WC_compCache.equipmentSetIDs, a
     -- session-scoped { [itemID] = true } cache consumed by the auto-mark scans
-    -- and runAutoMarkResilience so items in any saved equipment set are never
+    -- so items in any saved equipment set are never
     -- auto-marked, even if the Keep-List stamp is delayed or silently refused
     -- by WC_FindAddConflict (see the shirt-loss root-cause note in v2.50.2's
     -- CHANGELOG). Wipe the cache upfront so removed set members don't linger.
@@ -4329,7 +4321,7 @@ end
 -- sub-filter (announceAutoDeleteQualities) decide. Unknown quality
 -- (nil) errs on the side of announcing so we never silently drop an
 -- event the user might care about. Consumed by executeBagSlotDelete +
--- runAutoMarkResilience.
+-- runAutoMarkKnownUnsellableRecipes.
 function WC_compCache.shouldAnnounceAutoDelete(quality)
     if not DB or DB.announceAutoDelete == false then
         return false
@@ -4481,7 +4473,7 @@ function WC_compCache.nextGreyToDelete()
 end
 
 -- v2.50.3: session-scoped auto-mark event log. Ring buffer of the last N
--- items runAutoMarkResilience wrote to
+-- items runAutoMarkKnownUnsellableRecipes wrote to
 -- DB.deleteList. Consumed by /wc bugreport so a report tells us WHEN and
 -- WHY WC last auto-marked something, without asking the user's chat log
 -- to survive as evidence. Session-local (not persisted); wiped on
@@ -4838,7 +4830,7 @@ local WC_TOGGLE_WATCH_LIST = {
     "enableDeletion", "markGreyForDeletion",
     "announceAutoDelete", "warnConflictingAddons",
     -- auto-mark
-    "autoMarkResilience", "autoMarkKnownUnsellableRecipes",
+    "autoMarkKnownUnsellableRecipes",
     -- protection
     "protectAllTomes", "protectUnlearnedTomes",
     "protectUncollectedAppearances", "protectTradeableLoot",
@@ -4915,7 +4907,6 @@ local WC_lastEventAt = {
     equipmentSetsChanged = nil,
     merchantShow = nil,
     merchantClosed = nil,
-    autoMarkResilience = nil, -- runAutoMarkResilience ran to completion
     autoMarkKnownRecipe = nil, -- runAutoMarkKnownUnsellableRecipes ran to completion
     vendorRunStart = nil,     -- StartRun fired
 }
@@ -4927,105 +4918,6 @@ WC_StampEvent = function(key)
     WC_lastEventAt[key] = time()
 end
 NS.lastEventAt = WC_lastEventAt
-
--- v2.44.0: auto-mark Resilience PvP gear for deletion. When the
--- toggle is on, every BAG_UPDATE scans bags for items with a
--- "Resilience" tooltip line and adds them to the Delete List (one
--- chat line per add). Delete Next does the destroying - this function
--- only adds entries to the list. Gated on the master Enable toggle like
--- every destructive path.
-function WC_compCache.runAutoMarkResilience()
-    local DB = NS.DB
-    if not WC_IsAddonEnabledForChar() then
-        return
-    end
-    if not (DB and DB.autoMarkResilience) then
-        return
-    end
-    WC_StampEvent("autoMarkResilience")
-    if WC_compCache.vendorRunning then
-        return
-    end
-    -- Skip items that are already on a curated list. Keep List wins
-    -- (the player has explicitly said "do not touch"); items already
-    -- on the Delete List are a no-op.
-    local deleteList = DB.deleteList
-    if not deleteList then
-        return
-    end
-    local keepList = DB.blacklist
-    local accountKeep = NS.ADB and NS.ADB.whitelist
-    -- v2.59.0: iterate the shared flush snapshot. Runs after the pickup-
-    -- delete scan (which can synchronously empty one slot mid-flush), so
-    -- the live slot is re-verified against the snapshotted itemID before
-    -- the tooltip scan - itemHasResilience caches by itemID, and scanning
-    -- a changed slot would poison that cache.
-    local snap = WC_compCache.acquireFlushSnapshot()
-    for i = 1, #snap.entries do
-        do -- scoping block keeps the old two-level loop body untouched
-            local e = snap.entries[i]
-            local id = e.itemID
-            if id and not deleteList[id] and GetContainerItemID(e.bag, e.slot) == id then
-                -- Also equipment-set members, equipped copies, quest items
-                -- and (toggle) high item level: itemProtectedFromAutoMarkDelete
-                -- had lost its only caller when the affix auto-mark went,
-                -- which left the iLvl toggle doing nothing.
-                local protectedByKeep = (keepList and keepList[id])
-                    or (accountKeep and accountKeep[id])
-                    or WC_compCache.itemProtectedFromAutoMarkDelete(id)
-                if not protectedByKeep then
-                    if WC_compCache.itemHasResilience(e.bag, e.slot, id) then
-                        -- v2.44.0 iter: only mark UNSELLABLE Resilience
-                        -- gear (sellPrice 0 / nil). The original
-                        -- feedback (Murlocked: "delete pvp item with
-                        -- resillience (they are unsellable)") was
-                        -- specifically about gear the vendor refuses.
-                        -- A real player report on this iteration: green
-                        -- Slippers of Serenity / Pauldrons of Sufferance
-                        -- with Resilience BUT a vendor price (2g+)
-                        -- were getting auto-deleted - the user
-                        -- reasonably expected those to be sold instead.
-                        -- Skip anything sellable; the normal sell rules
-                        -- handle them (Sell List, quality rule).
-                        -- v2.60.0: also destructure `quality` (3rd return)
-                        -- so the announce gate can consult
-                        -- DB.announceAutoDeleteQualities[quality].
-                        local _, _, quality, _, _, _, _, _, _, _, sellPrice = GetItemInfo(id)
-                        if sellPrice and sellPrice > 0 then -- luacheck: ignore 542
-                            -- Sellable; let the vendor cycle do its
-                            -- job. Don't fall through to the next
-                            -- slot via `return` - the BAG_UPDATE
-                            -- coalescing keeps the rest of the bag
-                            -- in scope for this same sweep.
-                        else
-                            deleteList[id] = true
-                            -- v2.50.3: session ring-buffer log for /wc bugreport.
-                            WC_LogAutoMark(id, "resilience")
-                            if WC_compCache.shouldAnnounceAutoDelete(quality) then
-                                local link = select(2, GetItemInfo(id)) or ("item:" .. tostring(id))
-                                -- v2.50.2: append recovery hint so the player
-                                -- has a path back if the auto-mark caught an
-                                -- item they wanted to keep.
-                                PrintNicef(
-                                    L["|cffff4444Marked for deletion (Resilience, unsellable):|r %s"]
-                                        .. " "
-                                        .. L["|cffaaaaaaAdd to Keep List (Alt+Right-Click on the bag slot) to save it.|r"],
-                                    link
-                                )
-                            end
-                            -- One add per BAG_UPDATE fire keeps the
-                            -- chat tidy if the player loots multiple
-                            -- PvP pieces at once; the next BAG_UPDATE
-                            -- (any bag event re-fires the debounce)
-                            -- picks up the next one.
-                            return
-                        end
-                    end
-                end
-            end
-        end
-    end
-end
 
 -- v2.57.2: item levels at/above this are "real gear" and are never auto-marked
 -- for deletion by the auto-mark scans. Plenty of top-end soulbound gear has
@@ -6375,17 +6267,6 @@ SlashCmdList["WOWCLEARANCE"] = function(msg)
         return
     end
 
-    if cmd == "guildtest" then
-        -- Solo diagnostic for the guild-share panel: inject simulated members.
-        if NS.GuildShare then
-            local n = NS.GuildShare.InjectTestPeers()
-            PrintNicef(L["Injected %d simulated guild members. Open the Guild panel (or re-run this with it open) to see the pooled data."], n)
-        else
-            PrintNice(L["|cffff4444Stats - Guild is part of the Loot module, which is off.|r"])
-        end
-        return
-    end
-
     if cmd == "status" or cmd == "enable" or cmd == "disable" then
         -- v2.39.1: discoverable surface for the master Enable toggle.
         -- Pre-v2.39.1 the only ways to flip DB.enabled were the
@@ -6756,75 +6637,6 @@ SlashCmdList["WOWCLEARANCE"] = function(msg)
     -- then open options as before.
     PrintNicef(L["Unknown command '%s'. Type |cffffff00/wc help|r for help."], cmd)
     NS.OpenOptionsPanel("WoWClearanceOptionsMain")
-end
-
-SLASH_WCDEBUG1 = "/wcdebug"
-SlashCmdList["WCDEBUG"] = function()
-    if not DB then
-        PrintNice(L["|cffff4444DB not loaded.|r"])
-        return
-    end
-    PrintNice(L["|cffffff00=== WoWClearance Debug ===|r"])
-    for q = 1, 4 do
-        local r = DB.qualityRules and DB.qualityRules[q] or {}
-        local rarityName = (q == 1) and "White" or (q == 2) and "Green" or (q == 3) and "Blue" or "Epic"
-        local capStr = (r.maxILvl and r.maxILvl > 0) and tostring(r.maxILvl) or "no cap"
-        PrintNicef("Quality[%s]: enabled=%s, max iLvl=%s", rarityName, tostring(r.enabled), capStr)
-    end
-
-    -- Print whitelist contents
-    local wlCount = 0
-    for k, v in pairs(DB.whitelist or {}) do
-        local n = GetItemInfo(k) or ("ItemID:" .. tostring(k))
-        PrintNicef("  Sell List[%s] = %s  (%s)", tostring(k), tostring(v), n)
-        wlCount = wlCount + 1
-    end
-    if wlCount == 0 then
-        PrintNice(L["  (Sell List is empty)"])
-    end
-
-    -- Scan bags and check which items would be sold. v2.13.4: routes
-    -- through WC_IsSellable so the debug output reflects every check
-    -- the live merchant cycle applies. The previous inline predicate
-    -- was missing v2.10.0+ rules (bind filter, Use equipped iLvl,
-    -- quest-item safety net, blacklist veto, IsEquippedItem veto)
-    -- and silently produced wrong "would sell" answers for items
-    -- those checks cover. The breakdown columns (junk/wp/qp) are now
-    -- inferred from WC_IsSellable's authoritative outcome plus the
-    -- two cheap stable predicates (isJunk and whitelistPass) computed
-    -- locally.
-    PrintNice(L["|cffffff00--- Bag scan ---|r"])
-    for bag = 0, NUM_TOTAL_EQUIPPED_BAG_SLOTS do
-        local slots = GetContainerNumSlots(bag)
-        for slot = 1, slots do
-            local itemID = GetContainerItemID(bag, slot)
-            if itemID then
-                local sellable, _, _, _, _ = WC_IsSellable(bag, slot, false)
-                if sellable then
-                    local name, _, quality, _, _, _, _, _, _, _, sellPrice = GetItemInfo(itemID)
-                    local junk = (quality ~= nil) and (quality == 0) and sellPrice and sellPrice > 0 and DB.sellGreys ~= false
-                    local wp = IsInSet(DB.whitelist, itemID) or (ADB and IsInSet(ADB.whitelist, itemID))
-                    -- Quality-rule path is whatever's left when the
-                    -- authoritative WC_IsSellable says yes but neither
-                    -- of the explicit list/junk paths matched.
-                    local qp = sellable and not junk and not wp
-                    PrintNicef(
-                        "|cff00ff00SELL|r bag=%d slot=%d id=%d q=%s junk=%s wp=%s qp=%s sp=%s name=%s",
-                        bag,
-                        slot,
-                        itemID,
-                        tostring(quality),
-                        tostring(junk),
-                        tostring(wp),
-                        tostring(qp),
-                        tostring(sellPrice),
-                        tostring(name)
-                    )
-                end
-            end
-        end
-    end
-    PrintNice(L["|cffffff00=== End Debug ===|r"])
 end
 
 -- v2.49.2: detects a third-party auto-delete addon running alongside
@@ -7250,6 +7062,14 @@ f:SetScript("OnEvent", function(self, event, ...)
             -- login line.
             if DB and DB._needsQuickstartOpen then
                 DB._needsQuickstartOpen = nil
+                -- 2026-12-05 (owner's decision): a fresh install starts on
+                -- exactly the Recommended preset, so the defaults match it
+                -- and Quickstart shows it as active. Applied through
+                -- Quickstart's own Apply so the two can never drift.
+                local qs = NS.Quickstart
+                if qs and qs.Apply and qs.PRESETS and qs.PRESETS.recommended then
+                    qs.Apply(qs.PRESETS.recommended.answers, nil, "recommended", true)
+                end
                 PrintNice(
                     L["|cffffff00Welcome to WoWClearance!|r It is on and will sell your junk at the next vendor. Quickstart is open if you want to change what it sells."]
                 )

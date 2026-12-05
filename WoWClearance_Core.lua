@@ -176,14 +176,6 @@ local WC_compCache = {
     -- the cache resets naturally on /reload because it lives in this
     -- module-local table and isn't persisted.
     bindCache = {},
-    -- v2.44.0: Resilience-detection cache. PvP gear on most servers
-    -- has Resilience as a stat line and `sellPrice = 0` (unsellable
-    -- at vendors). Murlocked asked for an option to auto-mark such
-    -- items for deletion. Like the bind cache, the property
-    -- is stable per itemID (an item either has the stat or doesn't),
-    -- so we cache lazily and never need to invalidate. Filled by
-    -- WC_compCache.itemHasResilience.
-    resilienceCache = {},
     -- Tome caches. Two tables because the two properties decay at
     -- different rates:
     --   * tomeCache - is-a-tome boolean. Stable per itemID (an item

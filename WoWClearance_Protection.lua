@@ -1,4 +1,4 @@
--- WoWClearance_Protection - item-marker and tome / recipe detection.
+-- WoWClearance_Protection - tome / recipe and protection detection.
 -- Author:  Serv
 -- Source:  https://github.com/powerfulqa/WoWClearance
 -- License: see LICENSE; attribution preservation is required.
@@ -6,10 +6,6 @@
 -- Stage 4 of the multi-stage file split tracked in docs/CODE_REVIEW.md
 -- item 4. This file owns the protection-detection cluster:
 --
---   * scanItemMarkers - the tooltip walk that fills the Resilience cache
---     for a bag slot. It used to fill the bind-type cache too; on Forever
---     bind state comes from container/item info (see getBindType).
---   * itemHasResilience - PvP-gear detection for the auto-mark sweep.
 --   * Tome / recipe detection and learn-state (itemIsTome, tomeKind,
 --     playerKnowsTomeSpell) plus their live-tooltip variants for the
 --     tooltip annotator.
@@ -49,62 +45,6 @@
 
 local NS = select(2, ...)
 local WC_compCache = NS.compCache
-
--- "any" on French/German clients.
-function WC_compCache.scanItemMarkers(bag, slot, itemID)
-    if not itemID or not bag or not slot then
-        return
-    end
-    WC_compCache.scanBagItem(bag, slot)
-    local sawAnyLine = false
-    local resilience = false
-    for i = 1, 30 do
-        local line = WC_compCache.scanLines[i]
-        if not line then
-            break
-        end
-        local txt = line:GetText()
-        if txt and txt ~= "" then
-            sawAnyLine = true
-            if not resilience and txt:lower():find("resilience", 1, true) then
-                resilience = true
-            end
-        end
-    end
-    if not sawAnyLine then
-        return
-    end
-    if WC_compCache.resilienceCache[itemID] == nil then
-        WC_compCache.resilienceCache[itemID] = resilience
-    end
-end
-
--- v2.44.0: Resilience-stat detection. Mirrors the other cached-predicate
--- pattern. PvP gear on most 3.3.5a servers has a "Resilience" /
--- "Resilience Rating" stat line and sellPrice = 0, so it can't be
--- sold and just clutters bags. Murlocked asked for an option to
--- auto-mark these for deletion; the toggle that drives the sweep
--- lives on the Item Protection panel. Detection is per-itemID,
--- locale-tolerant (matches the substring "Resilience" which is the
--- common root for both the bare stat and the rating variant).
-function WC_compCache.itemHasResilience(bag, slot, itemID)
-    if not itemID then
-        return false
-    end
-    if WC_compCache.resilienceCache[itemID] ~= nil then
-        return WC_compCache.resilienceCache[itemID]
-    end
-    if not bag or not slot then
-        return false
-    end
-    -- v2.69.0: the shared combined walk fills this cache (and bind +
-    -- chance-on-hit) in one pass. Case-fold matching (the v2.60.0
-    -- Jouster's Fury fix) and the v2.68.1 cold-tooltip guard both live
-    -- inside scanItemMarkers now; a cold tooltip fills nothing and the
-    -- next call retries.
-    WC_compCache.scanItemMarkers(bag, slot, itemID)
-    return WC_compCache.resilienceCache[itemID] or false
-end
 
 -- Tome detection. A "tome" here means a spell-teaching item: profession
 -- recipes (Recipe class via GetItemInfoInstant) and class spell books / talent
@@ -180,7 +120,7 @@ function WC_compCache.itemIsTome(bag, slot, itemID)
     -- A cold scan tooltip returns no lines, and a half-loaded one shows
     -- only "Retrieving item information": answer "not a tome" for now but
     -- do not cache it, or the item stays unprotected all session (porting
-    -- lesson 14, same guard as scanItemMarkers).
+    -- lesson 14).
     if not sawAnyLine or not C_Item.IsItemDataCachedByID(itemID) then
         return false
     end

@@ -76,7 +76,7 @@ DeletePanel:SetScript("OnShow", function(self)
             settingsPtr:SetWordWrap(true)
         end
         settingsPtr:SetText(
-            L["|cffaaaaaaGrey marking, PvP Resilience marking, and chat announcements live on the |r|cffffb84dDelete Settings|r|cffaaaaaa panel.|r"]
+            L["|cffaaaaaaGrey marking, known recipe marking, and chat announcements live on the |r|cffffb84dDelete Settings|r|cffaaaaaa panel.|r"]
         )
 
         -- The game only lets addons delete inside the player's own click or
@@ -230,39 +230,6 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
             L["|cff888888Delete Next also removes grey items, cheapest first, after your Delete List. Never touches keep-listed items, equipment, or quest items.|r"]
         )
 
-        -- v2.44.0: Resilience auto-mark sub-toggle. Adds PvP gear with the
-        -- "Resilience" tooltip line to the Delete List on the next BAG_UPDATE.
-        -- Delete Next then removes
-        -- it. Same enabled-state rule as greyCB. Asked for by Murlocked:
-        -- PvP gear on PE has sellPrice = 0 and clutters bags after farming.
-        local resilienceCB = CreateFrame(
-            "CheckButton",
-            "WoWClearanceAutoMarkResilienceCB",
-            self,
-            "InterfaceOptionsCheckButtonTemplate"
-        )
-        resilienceCB:SetPoint("TOPLEFT", greyNote, "BOTTOMLEFT", -26, -8)
-        resilienceCB:SetChecked(DB.autoMarkResilience)
-        local resilienceText = _G[resilienceCB:GetName() .. "Text"]
-        if resilienceText then
-            resilienceText:SetText(L["Auto-mark PvP gear (Resilience) for deletion"])
-            WC_compCache.setPanelWidth(resilienceText, 60)
-            resilienceText:SetJustifyH("LEFT")
-            if resilienceText.SetWordWrap then
-                resilienceText:SetWordWrap(true)
-            end
-        end
-        local resilienceNote = self:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-        resilienceNote:SetPoint("TOPLEFT", resilienceCB, "BOTTOMLEFT", 26, -2)
-        WC_compCache.setPanelWidth(resilienceNote, 60)
-        resilienceNote:SetJustifyH("LEFT")
-        if resilienceNote.SetWordWrap then
-            resilienceNote:SetWordWrap(true)
-        end
-        resilienceNote:SetText(
-            L["|cff888888PvP gear with 'Resilience' and no vendor value gets added to the Delete List automatically. Still needs 'Allow items to be deleted' above, then Delete Next removes it.|r"]
-        )
-
         -- v2.60.0 (Serv follow-up): the "Protect high-iLvl items from
         -- auto-mark" toggle was briefly on this panel
         -- but moved to Keep Settings on Serv's request - it's semantically
@@ -272,8 +239,7 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
 
         -- v2.60.0 (Serv report, Recipe: Haunted Herring / Recipe: Last
         -- Week's Mammoth): auto-mark learned profession recipes with
-        -- sellPrice 0 for deletion. Parallel to the Resilience
-        -- auto-mark above. Requires the parent "Sell known recipes"
+        -- sellPrice 0 for deletion. Requires the parent "Sell known recipes"
         -- toggle on (see Merchant Settings) so the mental model is a single
         -- "get rid of learned recipes" opt-in with two disposition paths.
         local knownRecipeCB = CreateFrame(
@@ -282,7 +248,7 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
             self,
             "InterfaceOptionsCheckButtonTemplate"
         )
-        knownRecipeCB:SetPoint("TOPLEFT", resilienceNote, "BOTTOMLEFT", -26, -8)
+        knownRecipeCB:SetPoint("TOPLEFT", greyNote, "BOTTOMLEFT", -26, -8)
         knownRecipeCB:SetChecked(DB.autoMarkKnownUnsellableRecipes)
         local knownRecipeText = _G[knownRecipeCB:GetName() .. "Text"]
         if knownRecipeText then
@@ -389,26 +355,18 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
         refreshAutoCBEnabled = function()
             if DB.enableDeletion then
                 greyCB:Enable()
-                resilienceCB:Enable()
                 announceCB:Enable()
                 if greyText then
                     greyText:SetTextColor(1, 0.82, 0)
-                end
-                if resilienceText then
-                    resilienceText:SetTextColor(1, 0.82, 0)
                 end
                 if announceText then
                     announceText:SetTextColor(1, 0.82, 0)
                 end
             else
                 greyCB:Disable()
-                resilienceCB:Disable()
                 announceCB:Disable()
                 if greyText then
                     greyText:SetTextColor(0.5, 0.5, 0.5)
-                end
-                if resilienceText then
-                    resilienceText:SetTextColor(0.5, 0.5, 0.5)
                 end
                 if announceText then
                     announceText:SetTextColor(0.5, 0.5, 0.5)
@@ -445,19 +403,9 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
             end
         end)
 
-        -- v2.44.0: Resilience auto-mark OnClick. No confirmation popup - it
-        -- only adds items to the Delete List (reversible). Kicks a debounce
-        -- scan so items already in bags get marked immediately.
-        resilienceCB:SetScript("OnClick", function()
-            DB.autoMarkResilience = resilienceCB:GetChecked() and true or false
-            PlaySound(DB.autoMarkResilience and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
-            if DB.autoMarkResilience and WC_compCache.bagUpdateFrame then
-                WC_compCache.bagUpdateAccum = 0
-                WC_compCache.bagUpdateFrame:Show()
-            end
-        end)
-
-        -- v2.60.0: known-unsellable-recipe auto-mark OnClick. Same shape.
+        -- v2.60.0: known-unsellable-recipe auto-mark OnClick. No confirmation
+        -- popup - it only adds items to the Delete List (reversible). Kicks a
+        -- debounce scan so items already in bags get marked immediately.
         knownRecipeCB:SetScript("OnClick", function()
             DB.autoMarkKnownUnsellableRecipes = knownRecipeCB:GetChecked() and true or false
             PlaySound(DB.autoMarkKnownUnsellableRecipes and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
@@ -479,7 +427,6 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
             local db = NS.DB
             delCB:SetChecked(db.enableDeletion)
             greyCB:SetChecked(db.markGreyForDeletion)
-            resilienceCB:SetChecked(db.autoMarkResilience)
             knownRecipeCB:SetChecked(db.autoMarkKnownUnsellableRecipes)
             announceCB:SetChecked(db.announceAutoDelete ~= false)
             for q, entry in pairs(rarityCBs) do

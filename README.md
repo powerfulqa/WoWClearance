@@ -28,7 +28,7 @@ To turn it off on one character, untick **Enable WoWClearance**, right-click the
 - **Sell Lists.** One per character and one for the whole account. Add an item with Alt+Right-Click, by name or ID, or in bulk by rarity.
 - **Recipes you already know** can be sold, per rarity. Each character only sells what it has learned.
 - **Repairs** your gear while it sells, from the guild bank if you choose.
-- **Speed.** Set the time between sells, or use Fast Mode and Turbo Mode to clear full bags in seconds.
+- **Speed.** Pick Normal, Fast or Turbo. Turbo clears full bags in a second or two.
 - **Two switches in Merchant Settings:** "Sell items at vendors" stops vendor selling altogether, and "Sell grey items" keeps your greys.
 
 ### Keeps what matters
@@ -53,7 +53,7 @@ Hover an item and its tooltip says **Keep**, **Will Sell**, **Will Delete** or *
 
 The game does not let addons delete items on their own. Put items on your **Delete List**, then press **Delete Next** (a button, or a key you bind) to delete one item per press.
 
-In Delete Settings you can also have Delete Next remove grey items once the list is clear, and have unsellable PvP gear and unsellable known recipes added to the list for you. All of those are off until you turn them on.
+In Delete Settings you can also have Delete Next remove grey items once the list is clear, and have unsellable known recipes added to the list for you. All of those are off until you turn them on.
 
 ### Processes your bags
 

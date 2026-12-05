@@ -110,7 +110,7 @@ local function WC_buildHelpEntries()
     {
         id = "slash-commands",
         q = L["What are the slash commands?"],
-        a = L["/wc opens the settings. The Main panel lists every command with a button to run it. /wc highlight turns all item highlighting on or off. /wc sellinfo explains why a bag item will or won't sell. /wc loot opens the Loot Log window. /wc history shows what was sold/deleted and why. /wc bugreport opens a diagnostic snapshot. /wc clean finds items appearing on multiple lists. /wcdebug shows a bag scan summary."],
+        a = L["/wc opens the settings. The WoWClearance page in the game's Options (AddOns tab) lists every command with a button to run it. /wc highlight turns all item highlighting on or off. /wc sellinfo explains why a bag item will or won't sell. /wc loot opens the Loot Log window. /wc history shows what was sold/deleted and why. /wc bugreport opens a diagnostic snapshot. /wc clean finds items appearing on multiple lists."],
         panel = nil,
     },
     {
@@ -248,7 +248,7 @@ local function WC_buildHelpEntries()
     {
         id = "share-sell-list-across-chars",
         q = L["How do I share a Sell List across all my characters?"],
-        a = L["Open the Account Sell List panel below. Items added there are shared across every character and combined with each character's own list when you visit a merchant."],
+        a = L["Open the Account Sell List below (on the Sell List page, |cffb6ffb6All characters|r). Items added there are shared across every character and combined with each character's own list when you visit a merchant."],
         panel = "WoWClearanceOptionsAccountWhitelist",
     },
     {
@@ -349,8 +349,8 @@ local function WC_buildHelpEntries()
     },
     {
         id = "gate-sell-speed",
-        q = L["Time between sells (sell speed)"],
-        a = L["How long WoWClearance waits between each vendored item. Lower = faster; the readout under the slider shows the resulting 'sells per second'. The default 0.1s is safe on most realms. Fast Mode and Turbo Mode (below) override or multiply this for an even quicker clear. A very fast pace can occasionally trip a realm's anti-spam disconnect; raise the interval if vendoring disconnects you."],
+        q = L["Selling speed"],
+        a = L["How fast WoWClearance sells at a vendor. Normal sells about 10 items a second and is safe on any connection. Fast sells about 20 a second and sells up to 160 items per visit instead of 80. Turbo sells about 80 a second, so full bags empty in a second or two, but it can disconnect you on a slow or unstable connection: if that happens, pick Fast or Normal. Custom means a speed set in an older version; pick one of the three to replace it."],
         panel = "WoWClearanceOptionsMerchant",
     },
     {
@@ -408,18 +408,6 @@ local function WC_buildHelpEntries()
         panel = "WoWClearanceOptionsMerchant",
     },
     {
-        id = "gate-fast-mode",
-        q = L["Fast Mode"],
-        a = L["Speeds up the sell cycle (0.05s between items instead of the default 0.1s) and raises the per-visit cap from 80 to 160 items. Useful when you have full bags of grey junk and want them gone in seconds. The faster pace can occasionally disconnect on laggy realms; turn it off if you see disconnects after vendoring."],
-        panel = "WoWClearanceOptionsMerchant",
-    },
-    {
-        id = "gate-turbo-mode",
-        q = L["Turbo Mode"],
-        a = L["Pops 4 items off the queue per cycle instead of 1, so a full bag empties in seconds. Combine with Fast Mode (0.05s interval) for the fastest possible clear - bag-clear in under two seconds with full bags. Default off. Like Fast Mode, the faster cycle can disconnect on laggy realms; turn it off if you see disconnects. The 'About N sells per second' readout under the slider always reflects what the current combination will do."],
-        panel = "WoWClearanceOptionsMerchant",
-    },
-    {
         id = "gate-equipped-never-sells",
         q = L["Currently-equipped items never sell"],
         a = L["Even when on the Sell List, WoWClearance won't vendor anything you're currently wearing. Unequip first if you want it sold. Turn on 'Keep items in your saved equipment sets' in Keep Settings to protect gear from your saved sets too."],
@@ -468,12 +456,6 @@ local function WC_buildHelpEntries()
         panel = "WoWClearanceOptionsDeletion",
     },
     {
-        id = "gate-auto-mark-resilience",
-        q = L["Auto-mark PvP gear for deletion"],
-        a = L["Some PvP gear with Resilience can't be vendored (no sell price), so unwanted pieces just sit in your bags. Turn this on and WoWClearance scans your bags for items with a Resilience tooltip line AND no vendor price, and adds them to the Delete List automatically.\n\nResilience items that DO have a vendor price are left alone - they'll sell through your normal rules instead, so you keep the gold.\n\nFrom there, Delete Next removes the marked items like any other Delete List item. The toggle needs 'Allow items to be deleted' on. Items already on the Keep List are skipped so you can still keep a specific piece if needed."],
-        panel = "WoWClearanceOptionsDeletionSettings",
-    },
-    {
         id = "gate-automark-protect-high-ilvl",
         q = L["Protect high item level gear from auto-mark"],
         a = L["When this is on, WoWClearance never adds high item level gear to the Delete List by itself. You can still add an item by hand.\n\nTurn it off only if you want auto-mark to include that gear too."],
@@ -482,7 +464,7 @@ local function WC_buildHelpEntries()
     {
         id = "gate-announce-auto-delete",
         q = L["Announce deletions in chat"],
-        a = L["When Delete Next deletes an item, or WoWClearance auto-marks a piece of unsellable Resilience gear for deletion, it normally prints one chat line per event so you can see what just happened. Turn this off if you find the chat noise unwelcome.\n\nThe toggle silences only those two lines; the manual vendor-cycle summary, the session stats, and the lifetime totals are unaffected, and your Delete List itself still tracks every destroyed item.\n\nA per-rarity filter sits under the master toggle: pick which rarities (Poor / Common / Uncommon / Rare / Epic) should still print. Master off silences everything; master on lets each rarity's tick decide - so you can see Rare + Epic deletions but silence the Greens and Greys that flood the chat while farming."],
+        a = L["When Delete Next deletes an item, or WoWClearance auto-marks a recipe you already know for deletion, it normally prints one chat line per event so you can see what just happened. Turn this off if you find the chat noise unwelcome.\n\nThe toggle silences only those two lines; the manual vendor-cycle summary, the session stats, and the lifetime totals are unaffected, and your Delete List itself still tracks every destroyed item.\n\nA per-rarity filter sits under the master toggle: pick which rarities (Poor / Common / Uncommon / Rare / Epic) should still print. Master off silences everything; master on lets each rarity's tick decide - so you can see Rare + Epic deletions but silence the Greens and Greys that flood the chat while farming."],
         panel = "WoWClearanceOptionsDeletionSettings",
     },
 

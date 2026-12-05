@@ -461,7 +461,6 @@ local function WC_BuildBugReport()
         end
     end
     add("Per-item allow list: " .. tostring(allowedItemCount))
-    add("Auto-mark PvP gear (Resilience) for deletion: " .. (DB.autoMarkResilience and "yes" or "no"))
     add("Auto-mark unsellable known recipes for deletion: " .. (DB.autoMarkKnownUnsellableRecipes and "yes" or "no"))
     add("")
     -- v2.50.3: Delete List preview + cross-list conflict summary. The
@@ -513,7 +512,7 @@ local function WC_BuildBugReport()
     add("")
 
     -- v2.50.3: recent auto-mark events. Ring buffer of the last N items
-    -- runAutoMarkResilience wrote to deleteList
+    -- runAutoMarkKnownUnsellableRecipes wrote to deleteList
     -- this session. Directly answers "did WC mark my item, and when /
     -- why?" without needing the user's chat log to survive as evidence.
     -- Empty on a fresh session or when neither auto-mark scan has fired.
@@ -775,7 +774,6 @@ local function WC_BuildBugReport()
             { "merchantShow",          "Last MERCHANT_SHOW" },
             { "merchantClosed",        "Last MERCHANT_CLOSED" },
             { "vendorRunStart",        "Last vendor cycle StartRun" },
-            { "autoMarkResilience",    "Last runAutoMarkResilience" },
             { "autoMarkKnownRecipe",   "Last runAutoMarkKnownUnsellableRecipes" },
         }
         for i = 1, #order do
@@ -991,8 +989,6 @@ local function WC_BuildRuleSummary()
     add("    - Deleting happens only when you press Delete Next (key or Delete List button),")
     add("      one item per press. 'Mark grey items for deletion' (" .. onoff(DB.markGreyForDeletion) .. ")")
     add("      lets it take grey items too, cheapest first.")
-    add("    - 'Auto-mark PvP gear (Resilience)' (" .. onoff(DB.autoMarkResilience) .. ") adds items")
-    add("      with Resilience to your Delete List automatically.")
     add("    - 'Auto-mark unsellable known recipes for deletion' ("
         .. onoff(DB.autoMarkKnownUnsellableRecipes) .. ") adds learned")
     add("      profession recipes with no vendor value to the Delete List. Requires Sell Known Recipes.")
@@ -1054,7 +1050,6 @@ local function WC_BuildRuleSummary()
     add("  Master switch:                            " .. onoff(DB and DB.enabled ~= false))
     add("  Allow deleting (Delete Next):             " .. onoff(DB.enableDeletion))
     add("  Mark grey items for deletion:             " .. onoff(DB.markGreyForDeletion))
-    add("  Auto-mark PvP gear (Resilience):          " .. onoff(DB.autoMarkResilience))
     add("  Auto-mark unsellable known recipes:       " .. onoff(DB.autoMarkKnownUnsellableRecipes))
     add("  Keep gear you're wearing:                 " .. onoff(DB.autoAddEquipped))
     add("  Keep upgrades found in bags:              " .. onoff(DB.autoProtectUpgrades))

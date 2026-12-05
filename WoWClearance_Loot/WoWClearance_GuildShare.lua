@@ -307,32 +307,6 @@ function GuildShare.GetAggregate()
     return agg()
 end
 
--- Diagnostic (/wc guildtest): simulate guildmates replying so the panel can be
--- exercised on one account. Resets the transient aggregate, merges a few fake
--- peers through the real merge path, and repaints. Sends nothing over the wire
--- and touches no saved data (the aggregate is session-only).
-function GuildShare.InjectTestPeers()
-    NS.compCache.guildAgg = GuildShare.newAggregate()
-    local fakes = {
-        { name = "Alaric", stats = { totalCopper = 5000000, itemsSold = 120, bestGPH = 450000 }, zones = { { name = "The Barrens", copper = 3000000 }, { name = "Durotar", copper = 800000 } }, items = { { id = 2589, name = "Linen Cloth", count = 50 }, { id = 4306, name = "Silk Cloth", count = 30 } }, quality = { [0] = 40, [1] = 50, [2] = 25, [3] = 5 } },
-        { name = "Brynn", stats = { totalCopper = 3200000, itemsSold = 80, bestGPH = 600000 }, zones = { { name = "The Barrens", copper = 1500000 }, { name = "Elwynn Forest", copper = 2200000 } }, items = { { id = 2589, name = "Linen Cloth", count = 40 }, { id = 774, name = "Malachite", count = 20 } }, quality = { [0] = 20, [1] = 30, [2] = 20, [4] = 10 } },
-        { stats = { totalCopper = 900000, itemsSold = 40, bestGPH = 300000 }, zones = { { name = "Westfall", copper = 700000 } }, items = { { id = 4306, name = "Silk Cloth", count = 15 } }, quality = { [1] = 25, [2] = 15 } },
-    }
-    for _, f in ipairs(fakes) do
-        GuildShare.mergeReply(GuildShare.GetAggregate(), f)
-    end
-    -- Also include THIS player via the real send path, so toggling "Share my
-    -- farming data" / "Show my name" is visible solo: with sharing on you appear
-    -- (named or anonymous per your toggle); with it off you do not appear at all.
-    if WoWClearanceDB and WoWClearanceDB.shareGuildData then
-        GuildShare.mergeReply(GuildShare.GetAggregate(), GuildShare.decodePayload(localPayload()))
-    end
-    if NS.RefreshGuildPanel then
-        NS.RefreshGuildPanel()
-    end
-    return #fakes
-end
-
 -- Broadcast a request and reset the aggregate for a fresh snapshot. Throttled
 -- so spam-clicking Refresh cannot flood the guild channel.
 --

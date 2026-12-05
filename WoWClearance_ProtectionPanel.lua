@@ -213,7 +213,7 @@ BlacklistSettingsPanel:SetScript("OnShow", function(self)
         -- v2.57.2 iLvl safety net that skips auto-mark on any item at
         -- iLvl >= that constant. Default ON (preserves the Bizzaro-style protection
         -- against auto-trashing a brand-new high-value drop). Turn OFF to
-        -- allow auto-mark to catch old high-iLvl PvP gear the player has
+        -- allow auto-mark to catch old high-iLvl items the player has
         -- grown out of. Other safety nets (Keep List, gear-set members,
         -- currently equipped, quest items) stay unconditional either way.
         -- Lives here in Keep Settings for consistency with the other
@@ -221,8 +221,8 @@ BlacklistSettingsPanel:SetScript("OnShow", function(self)
         -- auto-mark scans.
         --
         -- NOT removed with the Project Ebonhold surface even though it sat
-        -- inside that run in the panel layout: the Resilience and
-        -- learned-recipe auto-mark scans still consult
+        -- inside that run in the panel layout: the learned-recipe
+        -- auto-mark scan still consults
         -- DB.automarkProtectHighILvl, so dropping the checkbox would have
         -- left a live setting with no way to reach it.
         local protectHiILvlCB = CreateFrame(

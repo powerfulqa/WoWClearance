@@ -67,17 +67,8 @@ MerchantPanel:SetScript("OnShow", function(self)
         if self.keepBagsCB then
             self.keepBagsCB:SetChecked(DB.keepBagsOpen)
         end
-        if self.speedSlider then
-            self.speedSlider:SetValue(DB.vendorInterval or 0.1)
-        end
-        if self.fastModeCB then
-            self.fastModeCB:SetChecked(DB.fastMode)
-        end
-        if self.turboModeCB then
-            self.turboModeCB:SetChecked(DB.turboMode)
-        end
-        if self.refreshSpeedReadout then
-            self.refreshSpeedReadout()
+        if self.refreshSpeed then
+            self.refreshSpeed()
         end
         for q = 1, 4 do
             local cb = self["qualityRow" .. q .. "CB"]
@@ -255,183 +246,76 @@ MerchantPanel:SetScript("OnShow", function(self)
             NS.AddHelpIcon(content, kbt, "LEFT", "RIGHT", 6, 0, "gate-keep-bags-open")
         end
 
-        -- v2.37.7: slider label changed from "Vendoring Speed" to
-        -- "Time between sells" because the value semantic is INTERVAL
-        -- (lower = faster). The old "Speed" label invited players to
-        -- drag the slider to its maximum value thinking they were
-        -- selecting maximum speed; they were actually selecting maximum
-        -- delay between sells. A live readout below the slider now
-        -- translates the interval into items/second so the practical
-        -- effect is visible.
-        local speedSlider = NS.AddSlider(
-            content,
-            "WoWClearanceVendoringSpeedSlider",
-            keepBagsCB,
-            L["Time between sells"],
-            0.05,
-            0.500,
-            0.01,
-            function()
-                return DB.vendorInterval or 0.1
-            end,
-            function(v)
-                DB.vendorInterval = v
-            end,
-            -16
-        )
-        self.speedSlider = speedSlider
-        speedSlider:SetWidth(200)
-        -- v2.66.1 iter: anchor to the slider's label FontString (inline
-        -- with the label at the top of the slider) instead of the
-        -- slider frame's TOPRIGHT corner. Matches Keep Settings' slider
-        -- [?] pattern.
-        local speedSliderText = _G["WoWClearanceVendoringSpeedSliderText"]
-        NS.AddHelpIcon(
-            content,
-            speedSliderText or speedSlider,
-            "LEFT",
-            speedSliderText and "RIGHT" or "TOPRIGHT",
-            6,
-            0,
-            "gate-sell-speed"
-        )
-
-        -- v2.37.7: live items/sec readout. Updated whenever the slider
-        -- moves OR when Fast Mode / Turbo Mode toggles flip the
-        -- effective rate. Format matches: "About 10 sells per second"
-        -- with a parenthesised note when Fast Mode is overriding the
-        -- slider value so the user knows what's actually in effect.
-        local speedReadout = content:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-        -- Anchor below the slider's Low label rather than the track's
-        -- BOTTOMLEFT so the readout doesn't overlap the slider's
-        -- "0.050s" min/max labels (OptionsSliderTemplate positions Low /
-        -- High BELOW the track, so slider:BOTTOMLEFT is above them).
-        local lowLabel = _G[speedSlider:GetName() .. "Low"]
-        if lowLabel then
-            speedReadout:SetPoint("TOPLEFT", lowLabel, "BOTTOMLEFT", 0, -8)
-        else
-            speedReadout:SetPoint("TOPLEFT", speedSlider, "BOTTOMLEFT", 0, -20)
-        end
-        WC_compCache.setPanelWidth(speedReadout, 60)
-        speedReadout:SetJustifyH("LEFT")
-        if speedReadout.SetWordWrap then
-            speedReadout:SetWordWrap(true)
-        end
-        self.speedReadout = speedReadout
-
-        -- The readout shows the SLIDER's interpretation as the primary
-        -- number so dragging the slider always changes the visible
-        -- value, even with Fast Mode on. When Fast Mode overrides the
-        -- slider value, a secondary "(Fast Mode active: N/sec)" note
-        -- surfaces what's actually going to happen at the vendor.
-        local function refreshSpeedReadout()
-            local sliderValue = DB.vendorInterval or 0.1
-            if sliderValue < 0.05 then
-                sliderValue = 0.05
+        -- 2026-12 audit (owner's decision): one Normal / Fast / Turbo choice
+        -- replaces the old interval slider, its readout, the Fast Mode and
+        -- Turbo Mode boxes and their notes. Same saved keys (vendorInterval,
+        -- fastMode, turboMode), written the way Quickstart's speed question
+        -- writes them. A save with a hand-set interval and neither mode on
+        -- shows as "Custom" until the player picks a speed.
+        local SPEED_OPTIONS = {
+            { key = "normal", text = L["Normal (about 10 per second)"] },
+            { key = "fast", text = L["Fast (about 20 per second)"] },
+            { key = "turbo", text = L["Turbo (about 80 per second, can disconnect)"] },
+        }
+        local function currentSpeed()
+            if DB.turboMode then
+                return "turbo"
             end
-            local batch = DB.turboMode and 4 or 1
-            local sliderRate = batch / sliderValue
-            local effectiveInterval = DB.fastMode and 0.05 or sliderValue
-            local effectiveRate = batch / effectiveInterval
-            local mainText = string.format(L["About %.0f sells per second."], sliderRate)
-            local noteText = ""
-            if DB.fastMode and math.abs(sliderRate - effectiveRate) > 0.5 then
-                noteText = string.format(L["  |cffaaaaaa(Fast Mode active: %.0f/sec)|r"], effectiveRate)
-            elseif DB.fastMode and DB.turboMode then
-                noteText = L["  |cffaaaaaa(Fast + Turbo)|r"]
-            elseif DB.fastMode then
-                noteText = L["  |cffaaaaaa(Fast Mode)|r"]
-            elseif DB.turboMode then
-                noteText = L["  |cffaaaaaa(Turbo Mode)|r"]
+            if DB.fastMode then
+                return "fast"
             end
-            speedReadout:SetText(mainText .. noteText)
-        end
-        refreshSpeedReadout()
-        speedSlider:HookScript("OnValueChanged", refreshSpeedReadout)
-        self.refreshSpeedReadout = refreshSpeedReadout
-
-        local fastModeCB = NS.AddCheckbox(
-            content,
-            "WoWClearanceFastModeCB",
-            speedReadout,
-            L["Fast Mode (0.05 s interval, 160-item cap)"],
-            function()
-                return DB.fastMode
-            end,
-            function(v)
-                DB.fastMode = v
-                refreshSpeedReadout()
-            end,
-            -10
-        )
-        self.fastModeCB = fastModeCB
-        do
-            local fmt = _G[fastModeCB:GetName() .. "Text"]
-            if fmt then
-                NS.AddHelpIcon(content, fmt, "LEFT", "RIGHT", 6, 0, "gate-fast-mode")
+            if math.abs((DB.vendorInterval or 0.1) - 0.1) > 0.001 then
+                return "custom"
             end
+            return "normal"
         end
 
-        local fastModeNote = content:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-        fastModeNote:SetPoint("TOPLEFT", fastModeCB, "BOTTOMLEFT", 26, -2)
-        WC_compCache.setPanelWidth(fastModeNote, 60)
-        fastModeNote:SetJustifyH("LEFT")
-        if fastModeNote.SetWordWrap then
-            fastModeNote:SetWordWrap(true)
-        end
-        fastModeNote:SetText(
-            L["|cff888888May cause disconnects on unstable connections - turn off if it does.|r"]
-        )
+        local speedLabel = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+        speedLabel:SetPoint("TOPLEFT", keepBagsCB, "BOTTOMLEFT", 4, -14)
+        speedLabel:SetText(L["Selling speed:"])
+        NS.AddHelpIcon(content, speedLabel, "LEFT", "RIGHT", 6, 0, "gate-sell-speed")
 
-        -- v2.37.7: Turbo Mode - pops multiple items per worker fire.
-        -- Stacks with Fast Mode; the live readout reflects whichever
-        -- combination is in effect. AddCheckbox anchors the new
-        -- checkbox at the previous anchor's X, but our anchor here is
-        -- fastModeNote which is indented +26 px to sit under the
-        -- fastModeCB text. Without an override the Turbo checkbox would
-        -- inherit that indent and cascade the indent to every widget
-        -- below it (Quality Threshold etc.). ClearAllPoints + manual
-        -- SetPoint snaps it back to fastModeCB's left column.
-        local turboModeCB = NS.AddCheckbox(
-            content,
-            "WoWClearanceTurboModeCB",
-            fastModeNote,
-            L["Turbo Mode (4 items per cycle - bag-clear in seconds)"],
-            function()
-                return DB.turboMode
-            end,
-            function(v)
-                DB.turboMode = v
-                refreshSpeedReadout()
-            end,
-            -10
-        )
-        turboModeCB:ClearAllPoints()
-        turboModeCB:SetPoint("TOPLEFT", fastModeNote, "BOTTOMLEFT", -26, -10)
-        self.turboModeCB = turboModeCB
-        do
-            local tmt = _G[turboModeCB:GetName() .. "Text"]
-            if tmt then
-                NS.AddHelpIcon(content, tmt, "LEFT", "RIGHT", 6, 0, "gate-turbo-mode")
+        local speedDD
+        local function refreshSpeed()
+            local cur = currentSpeed()
+            local text = L["Custom"]
+            for _, o in ipairs(SPEED_OPTIONS) do
+                if o.key == cur then
+                    text = o.text
+                end
             end
+            speedDD:SetText(text)
         end
-
-        local turboModeNote = content:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-        turboModeNote:SetPoint("TOPLEFT", turboModeCB, "BOTTOMLEFT", 26, -2)
-        WC_compCache.setPanelWidth(turboModeNote, 60)
-        turboModeNote:SetJustifyH("LEFT")
-        if turboModeNote.SetWordWrap then
-            turboModeNote:SetWordWrap(true)
-        end
-        turboModeNote:SetText(
-            L["|cff888888Combine with Fast Mode for the fastest cycle. Turn off if you see disconnects.|r"]
-        )
+        speedDD = NS.MakeSelector(content, 260, function()
+            local cur = currentSpeed()
+            local opts = {}
+            for i, o in ipairs(SPEED_OPTIONS) do
+                opts[i] = { text = o.text, key = o.key, checked = (o.key == cur) }
+            end
+            return opts
+        end, function(opt)
+            if opt.key == "normal" then
+                DB.fastMode = false
+                DB.turboMode = false
+                DB.vendorInterval = 0.1
+            elseif opt.key == "fast" then
+                DB.fastMode = true
+                DB.turboMode = false
+            else
+                DB.fastMode = true
+                DB.turboMode = true
+            end
+            refreshSpeed()
+        end)
+        speedDD:SetPoint("LEFT", speedLabel, "RIGHT", 30, 0)
+        refreshSpeed()
+        self.refreshSpeed = refreshSpeed
 
         -- Quality threshold (v2.4.0+): three per-rarity rows, each independently
         -- togglable with its own optional max iLvl. Replaces the old single-dropdown
         -- "sell up to quality X" model. Default all off; opt-in per rarity.
         local thresholdHeader = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-        thresholdHeader:SetPoint("TOPLEFT", turboModeNote, "BOTTOMLEFT", -26, -24)
+        thresholdHeader:SetPoint("TOPLEFT", speedLabel, "BOTTOMLEFT", -4, -24)
         thresholdHeader:SetText(L["Quality rules"])
         NS.AddHelpIcon(content, thresholdHeader, "LEFT", "RIGHT", 6, 0, "gate-quality-rules")
 

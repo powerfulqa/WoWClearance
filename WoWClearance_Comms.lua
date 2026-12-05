@@ -228,9 +228,10 @@ end
 -- other's replacement as "orig" depending on load order. Registering a
 -- handler removes us from that chain entirely.
 --
--- The 3.3.5a replacement is KEPT as a fallback for any client without
--- LinkUtil, and is still a replacement rather than a hook there, for the
--- original reason. Do not collapse the two branches.
+-- Owner's decision 2026-12-05: the 3.3.5a SetItemRef replacement that used
+-- to be the fallback for a client without LinkUtil is gone. This addon runs
+-- only on Forever, which has LinkUtil; without it the link does nothing.
+-- Never replace SetItemRef again (docs/PRODUCT.md taint rules).
 local WC_UPDATE_LINK_TYPE = "wcupdate"
 
 if LinkUtil and LinkUtil.RegisterLinkHandler then
@@ -242,17 +243,6 @@ if LinkUtil and LinkUtil.RegisterLinkHandler then
             showUpdateLink()
             return LinkProcessorResponse and LinkProcessorResponse.Handled or nil
         end)
-    end
-else
-    local origSetItemRef = SetItemRef
-    function SetItemRef(link, text, button, chatFrame)
-        if type(link) == "string" and link:sub(1, 9) == "wcupdate:" then
-            showUpdateLink()
-            return
-        end
-        if origSetItemRef then
-            return origSetItemRef(link, text, button, chatFrame)
-        end
     end
 end
 

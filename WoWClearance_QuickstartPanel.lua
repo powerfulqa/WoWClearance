@@ -450,7 +450,8 @@ local workingFixedCaps = { 0, 0, 0, 0 }
 -- four user-list tables (see file header for the full statement of the
 -- invariant locked by Test 88m).
 -- ============================================================================
-local function WC_ApplyQuickstart(answers, fixedCaps, presetKey)
+-- silent: skip the chat confirmation (used for the fresh-install default).
+local function WC_ApplyQuickstart(answers, fixedCaps, presetKey, silent)
     local DB = NS.DB
     if not DB then
         return false, "DB not ready."
@@ -498,7 +499,7 @@ local function WC_ApplyQuickstart(answers, fixedCaps, presetKey)
         end
     end
 
-    if NS.PrintNicef then
+    if NS.PrintNicef and not silent then
         if presetKey and PRESETS[presetKey] then
             NS.PrintNicef(
                 L["|cffb6ffb6Quickstart applied:|r |cffffd870%s|r preset. Type |cffffff00/wc|r any time to tweak."],

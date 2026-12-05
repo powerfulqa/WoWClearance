@@ -579,14 +579,6 @@ local function WC_AnnotateTooltipInner(tooltip, out)
     if id and ctx.isTome() and ctx.knowsTomeSpell() and statusTag ~= "tome_have" then
         out[#out + 1] = "|cff888888" .. L["Already known by this character"] .. "|r"
     end
-    -- Opt-in item-ID annotation. Surfaces the numeric itemID under the
-    -- WC verdict line for users filing bug reports or authoring Keep /
-    -- Sell / Delete entries by ID. The id has already been parsed at
-    -- the top of this function from the |Hitem:NNNN| link, so this is a
-    -- single conditional AddLine - no extra parsing cost.
-    if DB.showItemIDOnTooltip then
-        out[#out + 1] = string.format("|cff666666" .. L["Item ID: %d"] .. "|r", id)
-    end
     -- Discoverability hint for the v2.3.0 right-click context menu. Shown on
     -- every bag/item-link tooltip so users know the action is available.
     -- Hidden when DaylightUI's bags own Alt+Right-Click (their menu carries

@@ -196,7 +196,9 @@ local function readCode(p)
 end
 local share = readCode("WoWClearance_Loot/WoWClearance_GuildShare.lua")
 ok("exposes NS.GuildShare", share:find("NS.GuildShare", 1, true) ~= nil)
-ok("exposes InjectTestPeers diagnostic", share:find("function GuildShare.InjectTestPeers", 1, true) ~= nil)
+-- Owner's decision 2026-12-05: the /wc guildtest fake-member injector is gone
+-- (fake data in a stats panel hurts trust). Keep it gone.
+ok("no InjectTestPeers fake-data diagnostic", share:find("InjectTestPeers", 1, true) == nil)
 ok("uses NS.Comms transport", share:find("NS.Comms", 1, true) ~= nil)
 ok("reply gated on shareGuildData", share:find("shareGuildData", 1, true) ~= nil)
 ok("registers GREQ", share:find('"GREQ"', 1, true) ~= nil)

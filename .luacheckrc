@@ -27,7 +27,6 @@ globals = {
     "WoWClearanceDB",
     "WoWClearanceAccountDB",   -- account-wide whitelist store
     "SLASH_WOWCLEARANCE1",
-    "SLASH_WCDEBUG1",
     "SlashCmdList",
     "ChatEdit_InsertLink",      -- replaced by module to capture shift-click links (3.3.5a path)
     "ContainerFrameItemButtonMixin",            -- v0.5.2: the Forever replacement for the above
@@ -62,10 +61,6 @@ globals = {
     -- Bindings.xml / SlashCmdList, same pattern as the other handler globals).
     "WoWClearance_ToggleLootLog",
     "BINDING_NAME_WOWCLEARANCE_TOGGLE_LOOTLOG",
-    -- SetItemRef is REPLACED (not hooked) so a custom "wcupdate:" chat link
-    -- opens the update popup; the stock 3.3.5a handler errors on it. See the
-    -- WC-TRAP in WoWClearance_Comms.lua. Written at file scope, so writable.
-    "SetItemRef",
     "LinkProcessorResponse",  -- v0.5.4: Forever link dispatcher; verified in shipped source
     "LinkUtil",  -- v0.5.4: Forever link dispatcher; verified in shipped source
     -- GameTooltip / ItemRefTooltip get a custom `__WC_annotated` marker field
@@ -75,8 +70,7 @@ globals = {
     "GameTooltip",
     "ItemRefTooltip",
     -- v0.5.7: ChatFrameUtil.InsertLink is REPLACED to capture shift-clicked
-    -- item links into a WC ID box, for the same reason as SetItemRef above:
-    -- the wrapper must early-return to stop the link leaking into the chat
+    -- item links into a WC ID box: the wrapper must early-return to stop the link leaking into the chat
     -- editbox, and a hook cannot suppress.
     --
     -- Declared ONCE here, writable, rather than also in read_globals. A

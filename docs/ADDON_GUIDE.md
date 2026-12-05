@@ -263,7 +263,7 @@ The `.toc` is the load-order source of truth. Current order (30 files: the 28 nu
 | 1 | `WoWClearance_Core.lua` | Provenance globals, `WC_Fingerprint`, `NS.IsInSet`, the `WC_compCache` table (`NS.compCache`). Loads first; depends on nothing. Carries the LICENSE §5(b) header block. |
 | 2 | `WoWClearance_Decision.lua` | `NS.Decision`: the pure sell / delete decision core plus its two adapters and `Decision.slotLocation`. |
 | 3 | `WoWClearance_Locale.lua` | `NS.L`, an English passthrough. Must precede any file that binds `local L = NS.L` at its main chunk. |
-| 4 | `WoWClearance_Protection.lua` | Detection helpers: tome / Resilience marker scan, quest-item and appearance / tradeable predicates. |
+| 4 | `WoWClearance_Protection.lua` | Detection helpers: tome / recipe scan, quest-item and appearance / tradeable predicates. |
 | 5 | `WoWClearance_Process.lua` | Process Bags engine (Disenchant / Mill / Prospect / Lockpick). |
 | 6 | `WoWClearance_PanelInfra.lua` | `NS.OptionsHost`, the options-category registry, the reactive width registry, `WC_compCache.initPanel`. |
 | 7-15 | `ProcessBagsPanel`, `MerchantPanel`, `SellListPanels`, `KeepDeletePanels`, `ProtectionPanel`, `ItemHighlightingPanel`, `ProfilesPanel`, `MainPanel`, `StatsPanel` | One file per options panel (or related pair). They create frames at load and build lazily on first OnShow. |
@@ -411,8 +411,7 @@ fall into these groups (not exhaustive - `EnsureDB` is the full list):
   any empty slot returns false (don't auto-sell when the user might
   want to fill the slot). If you ever add a fifth tier (Legendary),
   extend the loop in `EnsureDB`, the `quality >= 1 and quality <= 4`
-  gate in `Decision.sell`, the matching checks in the tooltip and the
-  `/wcdebug` bag scan, plus the per-rarity row builder in the Merchant
+  gate in `Decision.sell`, the matching checks in the tooltip, plus the per-rarity row builder in the Merchant
   Settings panel.
 - **Stats**: `totalCopper`, `totalItemsSold`, `totalItemsDeleted`,
   `totalRepairs`, `totalRepairCopper`, `soldItemCounts`,
@@ -896,10 +895,9 @@ worth knowing:
   `/wc processdebug [clear]`, `/wc help` - minimap button control and
   diagnostics; see the README table.
 - `/wc commtest` - solo test harness for the comms layer (see "Addon
-  comms"). `/wc guildtest` injects simulated guild members (Loot module;
-  prints a hint when it is off). `/wc servertest` and `/wc realmtest` went
-  with Stats - Server in v0.9.0.
-- `/wcdebug` - debug info plus bag scan.
+  comms"). `/wc servertest` and `/wc realmtest` went with Stats - Server
+  in v0.9.0; `/wc guildtest` (fake guild members) and `/wcdebug` (bag scan,
+  overlapping `/wc sellinfo` and `/wc bugreport`) were removed 2026-12.
 
 Removed in the port: `/wc affixfallback`, `/wc affixdump`,
 `/wc affixfind`, `/wc procdump`, `/wc captureproc`, `/wc procsharetest`
@@ -1017,9 +1015,9 @@ simply has no handler; replacing the global instead makes the addon a
 taint source (measured by a sibling port's taint log). So the file
 registers an `"wcupdate"` handler (guarded with `IsLinkHandlerRegistered`,
 because a `/reload` re-runs the file and a duplicate registration
-asserts). The 3.3.5a replacement is kept only as the fallback for a client
-without `LinkUtil`; the `WC-TRAP` (rewritten v0.5.4) says not to collapse
-the two branches. The click opens a `StaticPopup` with the release URL
+asserts). The 3.3.5a replacement that used to be the fallback for a client without
+`LinkUtil` was removed (owner's decision, 2026-12-05): never replace
+`SetItemRef`. The click opens a `StaticPopup` with the release URL
 pre-selected (the client cannot open a browser). The popup's edit box is
 found through `GetEditBox()` / `EditBox` (the lowercase `editBox` field
 does not exist on Forever) and sized in `OnShow` from the dialog width.
@@ -1663,8 +1661,8 @@ junk-drawer for v2.9.x state) rather than as module-scope `local function`
 declarations. Same pattern as `PROF_LOOT_SPELLS`.
 
 **v2.50.2 addition - destruction-time Keep rescue.** The auto-mark scans
-(today `runAutoMarkResilience` and `runAutoMarkKnownUnsellableRecipes`;
-originally also the removed affix scan) write itemIDs directly
+(today `runAutoMarkKnownUnsellableRecipes`; originally also the removed
+affix and Resilience scans) write itemIDs directly
 into `DB.deleteList` without routing through `WC_AddItemToList` /
 `WC_FindAddConflict`. Any subsequent Keep intent that DOES route through
 `WC_AddItemToList` (equipment-set stamp via `protectEquipmentSetItem`,
@@ -1756,7 +1754,7 @@ load-bearing details:
   slot** (`C_Container.GetContainerItemID(e.bag, e.slot) == id`) before
   tooltip work or destructive action - a slot can empty or change
   mid-chain, and the itemID-keyed caches
-  (resilience / tome / bind type) must not be poisoned by scanning an
+  (tome / bind type) must not be poisoned by scanning an
   emptied slot.
 - **Snapshot quality is a pre-gate, never a verdict.** It comes from
   the `C_Container.GetContainerItemInfo` table's `quality` field and can
@@ -1772,9 +1770,9 @@ load-bearing details:
   snapshot and, if it acts destructively or scans tooltips, the live
   re-verify.
 
-### Bind / proc / Resilience share ONE combined scan (v2.10.0+, reshaped v2.69.0)
+### Bind / proc / Resilience shared ONE combined scan (v2.10.0+, reshaped v2.69.0)
 
-Superseded by the port. On 3.3.5a, `WC_compCache.scanItemMarkers`
+Superseded by the port, and gone. On 3.3.5a, `WC_compCache.scanItemMarkers`
 (Protection.lua) filled the bind, chance-on-hit and Resilience caches
 from one hidden-tooltip walk. Today:
 
@@ -1783,10 +1781,10 @@ from one hidden-tooltip walk. Today:
   copy, `bindCache` = item bind type only).
 - **Chance-on-hit detection is gone** with the Project Ebonhold
   subsystem, and so is `chanceOnHitCache`.
-- **`scanItemMarkers` now fills only `resilienceCache`**, from one walk of
-  the scan tooltip, and caches nothing from a tooltip that has not
-  rendered any lines (the v2.68.1 cold-cache discipline). The Resilience
-  substring is still an English text match.
+- **`scanItemMarkers`, `itemHasResilience` and `resilienceCache` are
+  removed** (2026-12-05) with the Resilience auto-mark: Forever gear has
+  no Resilience stat, so the scan could never fire. The saved
+  `DB.autoMarkResilience` stays in old saves, read by nothing.
 - Tome detection stays a separate walk (class fast-paths +
   collectible-reject semantics).
 
@@ -2088,7 +2086,7 @@ Ring buffers, snapshots and timestamps that `/wc bugreport` dumps. Every hook ex
   - `WC_compCache.executeBagSlotDelete`'s single call site (both auto-delete and vendor-cycle delete): `source = announce and "auto" or "vendor"`.
   - Consumed by the **Sold History window** (`WoWClearance_HistoryWindow.lua`, `NS.ShowHistoryWindow`; `NS.ShowSessionHistory` prefers it) and, tail-sliced to the newest `NS.bugReportRecentMax` (20), by `/wc bugreport`. `NS.ClearSessionHistory()` wipes both logs + trim counters and syncs the store.
 - **`NS.CaptureToggleLoginSnapshot()`** + **`NS.ToggleDiffSinceLogin()`**. Watched-toggle snapshot at PLAYER_LOGIN (after `EnsureDB` seeds defaults). Diff at report time surfaces "toggles the user flipped this session" without needing mutation hooks on every settings widget. Watch list is `WC_TOGGLE_WATCH_LIST` (destructive, auto-mark, protection including the two v0.6.0 protections, auto-protect, sell rules, pacing).
-- **`NS.lastEventAt`** (table) + **`NS.StampEvent(key)`**. Stamp keys: `bagUpdate`, `equipmentSetsChanged`, `merchantShow`, `merchantClosed`, `vendorRunStart`, `autoMarkResilience`, `autoMarkKnownRecipe`, `autoDeleteScan`. Values start nil; a `(never)` reading in `/wc bugreport`'s Last Event Times section is diagnostic on its own.
+- **`NS.lastEventAt`** (table) + **`NS.StampEvent(key)`**. Stamp keys: `bagUpdate`, `equipmentSetsChanged`, `merchantShow`, `merchantClosed`, `vendorRunStart`, `autoMarkKnownRecipe`, `autoDeleteScan`. Values start nil; a `(never)` reading in `/wc bugreport`'s Last Event Times section is diagnostic on its own.
 - **`NS.compCache.bindCache` / `processCache` / `equipmentSetIDs`**. Session caches; `/wc bugreport`'s Cache Stats section counts each and breaks out `bindCache` by `boe / bop / any`. Since v0.6.0 `bindCache` holds item bind TYPES only, so it says nothing about whether a given copy is bound.
 
 `NS.recentProcShareMerges` and the affix caches (`itemAffixLookupCache`, `bagSlotAffixData`, `chanceOnHitCache`) were removed with the Project Ebonhold subsystem.

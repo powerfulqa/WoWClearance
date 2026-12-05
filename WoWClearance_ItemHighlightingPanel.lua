@@ -95,9 +95,6 @@ CharPanel:SetScript("OnShow", function(self)
         if self.syncHighlightControls then
             self.syncHighlightControls()
         end
-        if self.showItemIDCB then
-            self.showItemIDCB:SetChecked(DB.showItemIDOnTooltip)
-        end
         if self.showItemStatsCB then
             self.showItemStatsCB:SetChecked(DB.showItemStatsOnTooltip)
         end
@@ -498,39 +495,9 @@ CharPanel:SetScript("OnShow", function(self)
         tipHeader:SetPoint("TOPLEFT", lastRowAnchor, "BOTTOMLEFT", -18, -16)
         tipHeader:SetText(L["Tooltip"])
 
-        local idCB = CreateFrame(
-            "CheckButton",
-            "WoWClearanceShowItemIDCB",
-            content,
-            "InterfaceOptionsCheckButtonTemplate"
-        )
-        idCB:SetPoint("TOPLEFT", tipHeader, "BOTTOMLEFT", 0, -6)
-        idCB:SetChecked(DB.showItemIDOnTooltip)
-        local idCBText = _G[idCB:GetName() .. "Text"]
-        if idCBText then
-            idCBText:SetText(L["Show item ID in tooltip"])
-            idCBText:SetJustifyH("LEFT")
-        end
-        idCB:SetScript("OnClick", function()
-            DB.showItemIDOnTooltip = idCB:GetChecked() and true or false
-            PlaySound(SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON)
-            -- Tooltips don't re-render themselves while visible, and
-            -- WC_AnnotateTooltip's __WC_annotated dedupe flag can keep
-            -- an already-drawn tooltip pinned to the pre-toggle state
-            -- until the cursor moves off it. Drop the flag and hide
-            -- any visible tooltip so the next hover paints fresh -
-            -- avoids needing a /reload to see the change take effect.
-            if GameTooltip then
-                GameTooltip.__WC_annotated = nil
-                if GameTooltip:IsShown() then
-                    GameTooltip:Hide()
-                end
-            end
-            if ItemRefTooltip then
-                ItemRefTooltip.__WC_annotated = nil
-            end
-        end)
-        self.showItemIDCB = idCB
+        -- "Show item ID in tooltip" was removed 2026-12-05 (owner's decision:
+        -- tooltip addons do it). The old saved value is left in place and
+        -- read by nothing.
 
         -- v0.7.0: account-wide sold / looted counts on item tooltips.
         local statsCB = CreateFrame(
@@ -539,7 +506,7 @@ CharPanel:SetScript("OnShow", function(self)
             content,
             "InterfaceOptionsCheckButtonTemplate"
         )
-        statsCB:SetPoint("TOPLEFT", idCB, "BOTTOMLEFT", 0, -2)
+        statsCB:SetPoint("TOPLEFT", tipHeader, "BOTTOMLEFT", 0, -6)
         statsCB:SetChecked(DB.showItemStatsOnTooltip)
         local statsCBText = _G[statsCB:GetName() .. "Text"]
         if statsCBText then

@@ -70,7 +70,6 @@ local WC_PANEL_ORDER = {
     "WoWClearanceOptionsLoot",
     "WoWClearanceOptionsGuild",
     "WoWClearanceOptionsWhitelist",
-    "WoWClearanceOptionsAccountWhitelist",
     "WoWClearanceOptionsBlacklist",
     "WoWClearanceOptionsBlacklistSettings",
     "WoWClearanceOptionsDeletion",
