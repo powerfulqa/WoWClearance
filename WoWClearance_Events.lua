@@ -6449,11 +6449,10 @@ SlashCmdList["WOWCLEARANCE"] = function(msg)
 
     if cmd == "perf" then
         -- v2.37.6: self-diagnostic for "is WC bloated / hot?". Surfaces
-        -- the four numbers that actually answer the question: addon
-        -- memory footprint, addon CPU cost (when scriptProfile is on),
-        -- the per-itemID cache sizes (bounded by unique items seen),
-        -- and the user's list sizes. Also flags whether it's
-        -- been left on after a diagnostic session.
+        -- memory, CPU time from the client's always-on addon profiler
+        -- (2026-12: replaces the scriptProfile CVar path), the per-itemID
+        -- cache sizes (bounded by unique items seen) and the list sizes.
+        -- One command per measurement, for docs/AUDIT_2026-12.md Tier 4.
         local function countKeys(t)
             if type(t) ~= "table" then
                 return 0
@@ -6464,30 +6463,35 @@ SlashCmdList["WOWCLEARANCE"] = function(msg)
             end
             return n
         end
-        if UpdateAddOnMemoryUsage then
-            UpdateAddOnMemoryUsage()
-        end
-        local memKb = GetAddOnMemoryUsage and GetAddOnMemoryUsage("WoWClearance") or 0
+        UpdateAddOnMemoryUsage()
         PrintNice(L["|cffffff00=== WoWClearance perf ===|r"])
-        PrintNicef(L["Memory: |cffb6ffb6%.1f KB|r"], memKb)
-        local profileOn = GetCVarBool and GetCVarBool("scriptProfile")
+        local P = C_AddOnProfiler
+        local M = Enum.AddOnProfilerMetric
+        local profileOn = P and P.IsEnabled() and M
+        for _, name in ipairs({ "WoWClearance", "WoWClearance_Loot" }) do
+            if C_AddOns.IsAddOnLoaded(name) then
+                PrintNicef(L["%s memory: |cffb6ffb6%.1f KB|r"], name, GetAddOnMemoryUsage(name))
+                if profileOn then
+                    PrintNicef(
+                        L["  ms per frame: |cffb6ffb6%.3f|r now, %.3f since login, %.1f worst. Frames over 5/10/50 ms: %d / %d / %d"],
+                        P.GetAddOnMetric(name, M.RecentAverageTime),
+                        P.GetAddOnMetric(name, M.SessionAverageTime),
+                        P.GetAddOnMetric(name, M.PeakTime),
+                        P.GetAddOnMetric(name, M.CountTimeOver5Ms),
+                        P.GetAddOnMetric(name, M.CountTimeOver10Ms),
+                        P.GetAddOnMetric(name, M.CountTimeOver50Ms)
+                    )
+                end
+            end
+        end
         if profileOn then
-            if UpdateAddOnCPUUsage then
-                UpdateAddOnCPUUsage()
-            end
-            local cpuMs = GetAddOnCPUUsage and GetAddOnCPUUsage("WoWClearance") or 0
-            local fps = (GetFramerate and GetFramerate()) or 60
-            if fps < 1 then
-                fps = 1
-            end
             PrintNicef(
-                L["CPU: |cffb6ffb6%.1f ms total|r (%.3f ms/frame avg at %.0f FPS)"],
-                cpuMs, cpuMs / fps, fps
+                L["All addons: %.3f ms per frame. Whole game: %.3f ms per frame."],
+                P.GetOverallMetric(M.RecentAverageTime),
+                P.GetApplicationMetric(M.RecentAverageTime)
             )
         else
-            PrintNice(
-                L["|cff888888CPU profile is off. Enable with /console set scriptProfile 1 then /reload to see CPU numbers here.|r"]
-            )
+            PrintNice(L["|cff888888The client's addon profiler is off, so there are no CPU numbers.|r"])
         end
         PrintNicef(
             L["Caches: %d recipe / %d processable / %d bind"],

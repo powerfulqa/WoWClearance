@@ -183,10 +183,9 @@ read_globals = {
     -- code used, and so the exact spelling someone would reintroduce - linted
     -- clean. Undeclared, it is now an "accessing undefined variable" error.
     -- CVars / modified-click
-    "GetCVarBool", "IsModifiedClick",
-    -- Addon list + CPU/memory diagnostics (/wc bugreport)
-    "GetAddOnCPUUsage", "GetAddOnMemoryUsage",
-    "UpdateAddOnCPUUsage", "UpdateAddOnMemoryUsage",
+    "IsModifiedClick",
+    -- Memory diagnostics (/wc perf)
+    "GetAddOnMemoryUsage", "UpdateAddOnMemoryUsage",
     -- Money / coin text
     -- Zone / locale / guild / group / perf
     "GetRealZoneText", "GetLocale", "GetGuildInfo", "GetInventoryItemID",
@@ -269,6 +268,10 @@ read_globals = {
             "GetAddOnLocalTable", "DoesAddOnExist", "GetAddOnEnableState",
             "EnableAddOn", "DisableAddOn",
         },
+    },
+    C_AddOnProfiler = {
+        -- /wc perf. All verified present on Forever (wow_api_search).
+        fields = { "IsEnabled", "GetAddOnMetric", "GetOverallMetric", "GetApplicationMetric" },
     },
     C_ChatInfo = {
         -- RegisterAddonMessagePrefix is MANDATORY on this client: without it

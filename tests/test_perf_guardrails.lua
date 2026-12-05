@@ -5658,6 +5658,13 @@ do
                     and qsSrc:find("if NS.PrintNicef and not silent then", 1, true) ~= nil,
                 "The fresh-install branch (DB._needsQuickstartOpen) must apply PRESETS.recommended through NS.Quickstart.Apply with silent=true, so new players' defaults equal Recommended without a chat line."
             )
+            check(
+                "Test 88l3: /wc perf reads the always-on addon profiler",
+                evSrc:find("P.GetAddOnMetric(name, M.PeakTime)", 1, true) ~= nil
+                    and evSrc:find("P.GetApplicationMetric(M.RecentAverageTime)", 1, true) ~= nil
+                    and evSrc:find("GetCVarBool(\"scriptProfile\")", 1, true) == nil,
+                "/wc perf must print C_AddOnProfiler metrics (the docs/AUDIT_2026-12.md Tier 4 measurement), not the old scriptProfile CVar path."
+            )
         end
 
         -- v2.37.6: /wc perf self-diagnostic. The command must exist

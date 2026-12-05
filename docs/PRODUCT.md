@@ -88,6 +88,10 @@ any change to an event handler, a scanner or a panel, and paste the output
 into the work. Each fits the 255-character `/run` limit. Verified present on
 Forever (`C_AddOnProfiler`, used by Blizzard's own AddOn list).
 
+Shortest route: `/wc perf` prints all of the numbers below for
+WoWClearance and the Loot module, plus all addons against the game, in
+one go. The `/run` lines stay here for a build that predates it.
+
 Per addon (swap the name for `WoWClearance_Loot`):
 
 ```

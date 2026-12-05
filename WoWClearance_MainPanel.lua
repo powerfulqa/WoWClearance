@@ -1187,7 +1187,7 @@ function NS.BuildSlashCommandList(content, firstAnchor)
             run = "processdebug clear",
             label = "|cffffff00/wc processdebug clear|r  " .. L["Wipe Process Bags cache (force fresh tooltip scans)"],
         },
-        { run = "perf", label = "|cffffff00/wc perf|r  " .. L["Show WC's memory, CPU, cache and list sizes"] },
+        { run = "perf", label = "|cffffff00/wc perf|r  " .. L["Show memory, CPU time and list sizes"] },
         {
             run = "spike",
             label = "|cffffff00/wc spike|r  " .. L["Show the worst and most recent frame hitches WC caused, and WC's share of each"],
