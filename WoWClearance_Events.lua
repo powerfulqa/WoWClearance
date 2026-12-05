@@ -5891,8 +5891,8 @@ StaticPopupDialogs["WC_CONFIRM_CLEAN_LISTS"] = {
 -- this out so a player who applies a preset can't be surprised about
 -- Sell / Keep / Delete lists.
 StaticPopupDialogs["WC_APPLY_QUICKSTART"] = {
-    text = L["Apply %s?\n\nThis changes your speed, protection, auto-sell, and visual settings, and turns vendor selling on.\n\nYour |cffb6ffb6Sell|r, |cffb6ffb6Keep|r, and |cffb6ffb6Delete|r lists stay exactly as they are."],
-    button1 = "Apply",
+    text = L["Use the %s?\n\nThis changes settings only, and turns selling at vendors on. Your |cffb6ffb6Sell|r, |cffb6ffb6Keep|r and |cffb6ffb6Delete|r lists stay as they are."],
+    button1 = L["Apply"],
     button2 = CANCEL,
     OnAccept = function(self, data)
         if data and NS.Quickstart and NS.Quickstart.Apply then
@@ -7194,7 +7194,7 @@ f:SetScript("OnEvent", function(self, event, ...)
             local link = GetInventoryItemLink and GetInventoryItemLink("player", slot)
             local id = link and tonumber(link:match("item:(%d+)"))
             local itemName = (id and GetItemInfo(id)) or "item"
-            PrintNicef(L["Auto-protected |cffb6ffb6%s|r (added to Keep list)."], itemName)
+            PrintNicef(L["Auto-protected |cffb6ffb6%s|r (added to Keep List)."], itemName)
             local bp = _G["WoWClearanceOptionsBlacklist"]
             if bp and bp.listUI then
                 bp.listUI:Refresh()
@@ -7246,12 +7246,12 @@ f:SetScript("OnEvent", function(self, event, ...)
     if event == "PLAYER_LOGIN" then
         WC_Delay(1, function()
             -- v2.38.0: fresh installs auto-open the Quickstart panel
-            -- directly (no welcome popup). Existing characters keep the
-            -- unchanged single-line welcome.
+            -- directly (no welcome popup). Existing characters get no
+            -- login line.
             if DB and DB._needsQuickstartOpen then
                 DB._needsQuickstartOpen = nil
                 PrintNice(
-                    L["|cffffff00Welcome to WoWClearance!|r Opening Quickstart - pick a preset or answer a few questions to set up."]
+                    L["|cffffff00Welcome to WoWClearance!|r It is on and will sell your junk at the next vendor. Quickstart is open if you want to change what it sells."]
                 )
                 -- Extra 0.3s defer so the UI has finished settling
                 -- before the standalone Quickstart frame floats up.
@@ -7261,9 +7261,10 @@ f:SetScript("OnEvent", function(self, event, ...)
                         qf:Show()
                     end
                 end)
-            else
-                PrintNice(L["Enabled. Use |cff00ff00/wc|r to configure."])
             end
+            -- 2026-12 audit: the "Enabled. Use /wc to configure." line that
+            -- printed on every login is gone; it told a returning player
+            -- nothing.
             -- Fresh-install one-shot equipped sync. Set in EnsureDB only
             -- when the SavedVariable was nil at first ADDON_LOADED, so
             -- existing characters never trigger this. The 2 s extra

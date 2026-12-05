@@ -353,7 +353,7 @@ local ANSWER_MAP = {
 local PRESETS = {
     recommended = {
         name = L["Recommended"],
-        desc = L["Auto-sells outgrown gear. Protects what you're wearing. Sensible defaults for most players."],
+        desc = L["Best for most players. Sells junk and gear below what you wear. Keeps the gear you wear and recipes you haven't learned."],
         answers = {
             speed = "normal",
             autoOpen = "on",
@@ -374,7 +374,7 @@ local PRESETS = {
     },
     cautious = {
         name = L["Cautious"],
-        desc = L["Same auto-sell as Recommended, plus protects items that might upgrade you, items in your gear sets and every recipe. Delete Next is off."],
+        desc = L["Sells the same as Recommended, but also keeps possible upgrades, gear in your saved sets and every recipe. Never deletes."],
         answers = {
             speed = "normal",
             autoOpen = "on",
@@ -395,7 +395,7 @@ local PRESETS = {
     },
     farmer = {
         name = L["Farmer"],
-        desc = L["Fast vendoring, sells Rares too (BoE only - quest gear stays). Closes bags after."],
+        desc = L["Sells faster. Also sells blue gear that binds when equipped (quest rewards stay) and learned recipes that bind when equipped. Repairs from the guild bank when it can pay. Closes your bags after selling."],
         answers = {
             speed = "fast",
             autoOpen = "on",
@@ -416,7 +416,7 @@ local PRESETS = {
     },
     power = {
         name = L["Power"],
-        desc = L["Turbo vendoring, sells known recipes too. Read the disconnect warning."],
+        desc = L["Like Farmer, but sells at top speed and sells every recipe you have learned. Top speed can disconnect you on a slow connection."],
         answers = {
             speed = "turbo",
             autoOpen = "on",
@@ -757,8 +757,8 @@ local function buildPanel(self, content)
         WC_compCache.deregisterWidth(content)
         local intro = NS.MakeLabel(
             content,
-            L["Pick a preset for instant setup, or answer the questions for a tailored config.\n"]
-                .. L["|cffb6ffb6Every change applies immediately.|r Only |cffffd870settings|r change - your Sell, Keep, and Delete lists stay exactly as they are."],
+            L["|cffb6ffb6The defaults are safe, so you can just close this.|r\n"]
+                .. L["To change them, pick a preset or answer the questions below. Changes save as you click. Only settings change: your Sell, Keep and Delete lists stay as they are."],
             16,
             -16
         )
@@ -770,7 +770,7 @@ local function buildPanel(self, content)
         -- ---------------------------------------------------------------
         local presetLabel = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
         presetLabel:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -16)
-        presetLabel:SetText(L["|cffffd870Pick a preset to start fast:|r"])
+        presetLabel:SetText(L["|cffffd870Presets:|r"])
 
         local presetButtons = {}
         -- Active tag - smaller font, anchored CENTERED BELOW the active
@@ -877,7 +877,7 @@ local function buildPanel(self, content)
             presetDescLabel:SetWordWrap(true)
         end
         presetDescLabel:SetText(
-            L["|cff888888Hover a preset for its description. Clicking shows a confirmation - presets change ~15 settings at once.|r"]
+            L["|cff888888Hover a preset to see what it does.|r"]
         )
 
         -- ---------------------------------------------------------------
@@ -886,9 +886,9 @@ local function buildPanel(self, content)
 
         local refresh = refreshActiveTag
 
-        local sec1 = makeSectionHeader(content, L["Section 1: Speed"], presetDescLabel, -20)
+        local sec1 = makeSectionHeader(content, L["Speed"], presetDescLabel, -20)
 
-        local lastAnchor = makeRadioGroup(content, sec1, "speed", L["Q1. How fast should WC vendor at merchants?"], {
+        local lastAnchor = makeRadioGroup(content, sec1, "speed", L["How fast should it sell?"], {
             { value = "normal", label = L["Normal"] },
             { value = "fast", label = L["Fast"] },
             { value = "turbo", label = L["Turbo  |cffff8000(may disconnect on bad connections)|r"] },
@@ -903,7 +903,7 @@ local function buildPanel(self, content)
             content,
             lastAnchor,
             "autoOpen",
-            L["Q3. Auto-open containers in your bags?"],
+            L["Open containers in your bags automatically?"],
             {
                 { value = "on", label = L["Yes - gift bags, pouches and picked lockboxes"] },
                 { value = "off", label = L["No - I'll open them manually"] },
@@ -911,13 +911,13 @@ local function buildPanel(self, content)
             refresh
         )
 
-        local sec2 = makeSectionHeader(content, L["Section 2: What WC Sells"], lastAnchor, -20)
+        local sec2 = makeSectionHeader(content, L["What Sells"], lastAnchor, -20)
 
-        lastAnchor = makeRadioGroup(content, sec2, "autoSell", L["Q4. What should WC auto-sell?"], {
-            { value = "none", label = L["Only items I add to the Sell List myself"] },
-            { value = "common", label = L["Common items I've outgrown"] },
-            { value = "commonUncommon", label = L["Common + Uncommon items I've outgrown"] },
-            { value = "upToRares", label = L["Up through Rares (BoE only - protects quest gear)"] },
+        lastAnchor = makeRadioGroup(content, sec2, "autoSell", L["What should sell automatically?"], {
+            { value = "none", label = L["Only items I add to the Sell List"] },
+            { value = "common", label = L["White gear I've outgrown"] },
+            { value = "commonUncommon", label = L["White and green gear I've outgrown"] },
+            { value = "upToRares", label = L["White, green and blue gear I've outgrown (blue only if it binds when equipped, so quest rewards stay)"] },
         }, refresh)
 
         -- Q5b: iLvl mode. When "fixed" is selected, show 4 EditBoxes.
@@ -948,14 +948,14 @@ local function buildPanel(self, content)
         dynBtn:SetChecked(workingAnswers.ilvlMode == "dynamic")
         local dynLbl = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
         dynLbl:SetPoint("LEFT", dynBtn, "RIGHT", 4, 0)
-        dynLbl:SetText(L["Compare to my currently-worn gear (dynamic, recommended)"])
+        dynLbl:SetText(L["Gear with a lower item level than what I wear (recommended)"])
 
         local fixBtn = CreateFrame("CheckButton", nil, content, "UIRadioButtonTemplate")
         fixBtn:SetPoint("TOPLEFT", dynBtn, "BOTTOMLEFT", 0, -2)
         fixBtn:SetChecked(workingAnswers.ilvlMode == "fixed")
         local fixLbl = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
         fixLbl:SetPoint("LEFT", fixBtn, "RIGHT", 4, 0)
-        fixLbl:SetText(L["Use a fixed item-level cap per rarity:"])
+        fixLbl:SetText(L["Gear up to an item level I choose:"])
 
         -- The four EditBox inputs - one per rarity. Show only when "fixed".
         local rarityNames = { L["White"], L["Green"], L["Blue"], L["Epic"] }
@@ -970,7 +970,7 @@ local function buildPanel(self, content)
             lbl:SetPoint("LEFT", row, "LEFT", 0, 0)
             lbl:SetWidth(80)
             lbl:SetJustifyH("LEFT")
-            lbl:SetText(rarityNames[q] .. L[" cap:"])
+            lbl:SetText(rarityNames[q] .. L[" up to:"])
 
             -- v2.44.3: explicit unique name (was nil). InputBoxTemplate
             -- references its *Left / *Middle / *Right child textures by
@@ -1096,23 +1096,23 @@ local function buildPanel(self, content)
         -- doesn't leave a phantom gap below hidden cap rows.
         updateCapBoxesVisible()
 
-        lastAnchor = makeRadioGroup(content, lastAnchor, "greys", L["Q4c. Sell grey (junk) items?"], {
+        lastAnchor = makeRadioGroup(content, lastAnchor, "greys", L["Sell grey (junk) items?"], {
             { value = "on", label = L["Yes (default)"] },
             { value = "off", label = L["No - keep my greys"] },
         }, refresh)
 
-        lastAnchor = makeRadioGroup(content, lastAnchor, "vendorSell", L["Q4d. Sell by itself when you open a vendor?"], {
+        lastAnchor = makeRadioGroup(content, lastAnchor, "vendorSell", L["Sell by itself when you open a vendor?"], {
             { value = "on", label = L["Yes (default)"] },
-            { value = "off", label = L["No - another addon sells for me, or I use the Force Sell key"] },
+            { value = "off", label = L["No - I sell by hand"] },
         }, refresh)
 
-        local sec3 = makeSectionHeader(content, L["Section 3: What WC Protects"], lastAnchor, -20)
+        local sec3 = makeSectionHeader(content, L["What Is Kept"], lastAnchor, -20)
 
-        lastAnchor = makeRadioGroup(content, sec3, "protect", L["Q5. What should WC auto-protect from selling?"], {
+        lastAnchor = makeRadioGroup(content, sec3, "protect", L["What should never be sold?"], {
             { value = "nothing", label = L["Nothing - I'll use the Keep List myself"] },
             { value = "wearing", label = L["What I'm currently wearing"] },
-            { value = "wearingUpgrades", label = L["Currently wearing + items that would be upgrades"] },
-            { value = "wearingUpgradesSets", label = L["All of the above + items in my saved gear sets"] },
+            { value = "wearingUpgrades", label = L["What I'm wearing, and items that would be upgrades"] },
+            { value = "wearingUpgradesSets", label = L["All of the above, and items in my saved gear sets"] },
         }, refresh)
 
         -- v0.5.7 (Serv report): reworded from "tomes" to "recipes". Tomes do
@@ -1126,49 +1126,49 @@ local function buildPanel(self, content)
         -- protectAllTomes) on purpose: renaming saved-variable keys would
         -- need a migration and gains nothing a player can see. Do not
         -- "tidy" them to match this label.
-        lastAnchor = makeRadioGroup(content, lastAnchor, "tomes", L["Q6. Recipe protection"], {
-            { value = "unlearned", label = L["Protect recipes I haven't learned yet (recommended)"] },
+        lastAnchor = makeRadioGroup(content, lastAnchor, "tomes", L["Recipes"], {
+            { value = "unlearned", label = L["Keep recipes I haven't learned (recommended)"] },
             {
                 value = "all",
-                label = L["Protect ALL recipes - even ones I've already learned (useful for sharing with alts)"],
+                label = L["Keep all recipes, even learned ones (to share with alts)"],
             },
-            { value = "off", label = L["Don't protect recipes"] },
+            { value = "off", label = L["Don't keep recipes"] },
         }, refresh)
 
-        lastAnchor = makeRadioGroup(content, lastAnchor, "sellRecipes", L["Q6b. Sell recipes you've already learned?"], {
-            { value = "no", label = L["No, keep my learned recipes (default)"] },
+        lastAnchor = makeRadioGroup(content, lastAnchor, "sellRecipes", L["Sell recipes you've already learned?"], {
+            { value = "no", label = L["No (default)"] },
             {
                 value = "all",
-                label = L["Yes, all recipes (any bind type)"],
+                label = L["Yes, all of them"],
             },
             {
                 value = "boeOnly",
-                label = L["Yes, but only BoE recipes (safer - keeps soulbound recipes for alts)"],
+                label = L["Yes, but only ones that bind when equipped (keeps the rest for alts)"],
             },
             {
                 value = "bopOnly",
-                label = L["Yes, but only BoP recipes"],
+                label = L["Yes, but only ones that bind when picked up"],
             },
         }, refresh)
 
-        local sec4 = makeSectionHeader(content, L["Section 4: At the Vendor"], lastAnchor, -20)
+        local sec4 = makeSectionHeader(content, L["At the Vendor"], lastAnchor, -20)
 
-        lastAnchor = makeRadioGroup(content, sec4, "repair", L["Q7. Auto-repair gear at merchants?"], {
-            { value = "gold", label = L["Yes, pay from my gold"] },
-            { value = "guild", label = L["Yes, use guild bank funds if available"] },
-            { value = "off", label = L["No - I'll repair manually"] },
+        lastAnchor = makeRadioGroup(content, sec4, "repair", L["Repair gear at the vendor?"], {
+            { value = "gold", label = L["Yes, from my gold"] },
+            { value = "guild", label = L["Yes, from the guild bank when it can pay"] },
+            { value = "off", label = L["No"] },
         }, refresh)
 
-        lastAnchor = makeRadioGroup(content, lastAnchor, "keepBags", L["Q8. Keep bags open after WC's vendor cycle?"], {
-            { value = "yes", label = L["Yes - useful for buyback"] },
-            { value = "no", label = L["No - close them when done"] },
+        lastAnchor = makeRadioGroup(content, lastAnchor, "keepBags", L["Keep bags open after selling?"], {
+            { value = "yes", label = L["Yes - handy for buyback"] },
+            { value = "no", label = L["No - close them"] },
         }, refresh)
 
         lastAnchor = makeRadioGroup(
             content,
             lastAnchor,
             "delete",
-            L["Q9. Let WC delete Delete-List items when you press Delete Next?"],
+            L["Let the Delete Next button remove items on your Delete List?"],
             {
                 { value = "no", label = L["No - never delete anything"] },
                 { value = "yes", label = L["Yes - one item per press (default)"] },
@@ -1180,7 +1180,7 @@ local function buildPanel(self, content)
             content,
             lastAnchor,
             "greyDelete",
-            L["Q9b. Should Delete Next also remove grey items?"],
+            L["Should Delete Next also remove grey items?"],
             {
                 { value = "no", label = L["No - only my Delete List (default)"] },
                 { value = "yes", label = L["Yes - greys too, cheapest first"] },
@@ -1188,9 +1188,9 @@ local function buildPanel(self, content)
             refresh
         )
 
-        local sec5 = makeSectionHeader(content, L["Section 5: Visual Helpers"], lastAnchor, -20)
+        local sec5 = makeSectionHeader(content, L["In Your Bags"], lastAnchor, -20)
 
-        lastAnchor = makeRadioGroup(content, sec5, "ilvlSurfaces", L["Q10. Show item levels on bag slots?"], {
+        lastAnchor = makeRadioGroup(content, sec5, "ilvlSurfaces", L["Show item levels on bag slots?"], {
             { value = "none", label = L["No"] },
             { value = "bags", label = L["Yes"] },
         }, refresh)
@@ -1199,9 +1199,9 @@ local function buildPanel(self, content)
             content,
             lastAnchor,
             "borders",
-            L["Q11. Colour bag-slot borders by what WC will do?"],
+            L["Colour bag-slot borders by what will happen?"],
             {
-                { value = "on", label = L["Yes (Red = delete, Cyan = sell, etc.)"] },
+                { value = "on", label = L["Yes (red = delete, cyan = sell, and so on)"] },
                 { value = "off", label = L["No"] },
             },
             refresh
@@ -1233,7 +1233,7 @@ local function buildPanel(self, content)
             bottomFooter:SetWordWrap(true)
         end
         bottomFooter:SetText(
-            L["|cff888888Quickstart only writes settings. Your Sell, Keep, and Delete lists are never touched.|r"]
+            L["|cff888888You can change any of this later on the pages of the settings window.|r"]
         )
 
         -- repaintRadios: re-snap every radio button to the workingAnswers.

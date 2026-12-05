@@ -724,22 +724,11 @@ local function BuildMainPanel(panel, content)
     if descLabel2.SetWordWrap then
         descLabel2:SetWordWrap(true)
     end
+    -- 2026-12 audit: one sentence matching docs/PRODUCT.md. The old
+    -- "Want more control?" list repeated the page names in the sidebar.
     descLabel2:SetText(
-        L["Out of the box it sells your junk and old gear when you visit a merchant, keeps the gear you wear, and never touches anything important.\n\n"]
-            .. L["Want more control?\n"]
-            .. L["  |cffb6ffb6Sell List|r - items you want sold every time.\n"]
-            .. L["  |cffb6ffb6Keep List|r - items the addon should never touch.\n"]
-            .. L["  |cffb6ffb6Merchant Settings|r - change what counts as old gear.\n"]
-            -- v0.5.6 (Serv report): this used to name milling and
-            -- prospecting unconditionally. Neither exists on WoW: Forever,
-            -- so the addon was advertising skills the game cannot teach.
-            -- Built from the modes actually present, so the sentence cannot
-            -- drift from the toggles the Process Bags panel offers.
-            .. string.format(
-                L["  |cffb6ffb6Process Bags|r - one button to %s."],
-                (WC_compCache.processModeVerbList and WC_compCache.processModeVerbList())
-                    or L["process items in your bags"]
-            )
+        L["Sells your junk and outgrown gear when you open a vendor. Keeps the gear you wear, loot you can still trade, appearances you haven't collected, and recipes you haven't learned.\n\n"]
+            .. L["|cff888888Use the pages on the left to choose what sells, what is kept and what is deleted.|r"]
     )
 
     -- v2.39.1: master Enable toggle on the Main panel. The flag
@@ -799,7 +788,7 @@ local function BuildMainPanel(panel, content)
         quickstartHint:SetWordWrap(true)
     end
     WC_compCache.setPanelWidth(quickstartHint, 180)
-    quickstartHint:SetText(L["|cff888888New here? Pick a preset or answer a few questions for a guided setup.|r"])
+    quickstartHint:SetText(L["|cff888888New here? Start here.|r"])
 
     -- v2.44.0: Current Rules button. Surfaces every active toggle +
     -- the precedence order WC uses to decide DELETE / SELL / KEEP,
@@ -826,7 +815,7 @@ local function BuildMainPanel(panel, content)
         rulesHint:SetWordWrap(true)
     end
     WC_compCache.setPanelWidth(rulesHint, 180)
-    rulesHint:SetText(L["|cff888888See every active rule, in the order they are checked.|r"])
+    rulesHint:SetText(L["|cff888888What will sell, be kept or be deleted, and why.|r"])
 
     -- Sold History button. Opens the copyable session log of what was sold /
     -- deleted this login and why. Same style + placement pattern as the
@@ -848,7 +837,7 @@ local function BuildMainPanel(panel, content)
         historyHint:SetWordWrap(true)
     end
     WC_compCache.setPanelWidth(historyHint, 180)
-    historyHint:SetText(L["|cff888888What was sold or deleted on this character, and why. Saved between sessions.|r"])
+    historyHint:SetText(L["|cff888888What was sold or deleted, and why.|r"])
 
     -- Modules (v0.9.0). WoWClearance_Loot ships in the same zip as a
     -- separate addon, like DaylightUI's modules: the Loot Log, coin looted,
@@ -861,7 +850,7 @@ local function BuildMainPanel(panel, content)
             content,
             "WoWClearanceLootModuleCB",
             historyBtn,
-            L["Loot module: Loot Log, gold looted and gold per hour"],
+            L["Track loot and gold per hour (reloads the UI)"],
             function()
                 return C_AddOns.GetAddOnEnableState(WC_LOOT_MODULE, UnitName("player")) > Enum.AddOnEnableState.None
             end,
@@ -894,7 +883,7 @@ local function BuildMainPanel(panel, content)
     if mainTip.SetWordWrap then
         mainTip:SetWordWrap(true)
     end
-    mainTip:SetText(L["|cff888888Right-click any bag item with Alt held for quick actions.|r"])
+    mainTip:SetText(L["|cff888888Alt+Right-Click a bag item to put it on a list or see why it will or won't sell.|r"])
 
     -- Update-available nudge toggle. Anchored below mainTip; cmdHeader
     -- re-anchors to this checkbox so the layout chain stays intact.
@@ -1027,8 +1016,8 @@ local function BuildMainPanel(panel, content)
         hostNote:SetWordWrap(true)
     end
     hostNote:SetText(
-        L["|cffffd100Note:|r Opening this window from the game menu closes your bags - that is how the game's own settings window behaves, not something this addon can change.\n"]
-            .. L["To see your bags while you change settings, open WoWClearance with |cffb6ffb6/wc|r or the minimap button instead."]
+        L["|cffffd100Note:|r Opening this from the game menu closes your bags. "]
+            .. L["Use |cffb6ffb6/wc|r or the minimap button to keep them open."]
     )
     panel.hostNote = hostNote
     -- Set the initial state HERE as well as in the refresh pass. initPanel

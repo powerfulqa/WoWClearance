@@ -62,7 +62,7 @@ local function WC_buildHelpEntries()
     {
         id = "first-steps-quickstart",
         q = L["I just installed this. Where do I start?"],
-        a = L["The fastest path is the |cffb6ffb6Quickstart|r panel - the Open Quickstart button on the Main panel. Pick one of the four presets (Recommended / Cautious / Farmer / Power) for a one-click setup, or answer a few short questions for a tailored config. Either way only changes |cffffd870settings|r - your Sell, Keep, and Delete lists are never touched. Fresh installs open Quickstart automatically on first login."],
+        a = L["You don't have to do anything: the defaults are safe, and it sells your junk at the next vendor. To change what it sells, use |cffb6ffb6Quickstart|r (the Open Quickstart button on the Main page). Pick one of the four presets (Recommended / Cautious / Farmer / Power), or answer a few short questions. Either way only |cffffd870settings|r change - your Sell, Keep and Delete lists stay as they are. Quickstart opens by itself on your first login."],
         panel = "WoWClearanceOptionsQuickstart",
     },
     {
