@@ -5496,7 +5496,7 @@ do
                         and pbpSrc:find("WC_compCache%.startProcessCastCooldown") ~= nil
                         and pbpSrc:find('SetScript%("PostClick"') ~= nil
                         and pbpSrc:find("PROCESS_BUTTON_FLOOR_SECONDS%s*=%s*1") ~= nil
-                        and pbpSrc:find('RegisterEvent%("UNIT_SPELLCAST_START"%)') ~= nil
+                        and pbpSrc:find('Register[A-Za-z]*Event%("UNIT_SPELLCAST_START"') ~= nil
                         and pbpSrc:find('UnitCastingInfo%("player"%)') ~= nil
                         and pbpSrc:find("armedSpellName") ~= nil
                         and pbpSrc:find("castBtn:Disable") ~= nil

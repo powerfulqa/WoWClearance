@@ -984,7 +984,11 @@ local function lootEnsureWindow()
         -- are still resolving from the cache primer. Once nothing is being
         -- primed it drops to a slow tick.
         local safetyEvery = (self._primedLast or 0) > 0 and 2.0 or 15.0
-        if WC_compCache.lootWindowDirty and self._lootTick >= 1.0 then
+        -- 2026-12 audit: History holds up to 20000 pickups, and in a group
+        -- every member's loot marks it dirty, so a 1 s rebuild + sort ran
+        -- all fight. Rebuild it at most every 5 s.
+        local dirtyEvery = self.scope == "history" and 5.0 or 1.0
+        if WC_compCache.lootWindowDirty and self._lootTick >= dirtyEvery then
             self._lootTick = 0
             WC_compCache.lootWindowDirty = false
             lootRefresh(self)

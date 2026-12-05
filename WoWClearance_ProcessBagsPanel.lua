@@ -349,7 +349,7 @@ end
 -- reductions the GetSpellInfo cast-time field misses. Floor still
 -- applies via startProcessCastCooldown.
 local castStartDriver = CreateFrame("Frame")
-castStartDriver:RegisterEvent("UNIT_SPELLCAST_START")
+castStartDriver:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
 castStartDriver:SetScript("OnEvent", function(_, _, unit, _, spellID)
     -- Payload on Forever is (unitTarget, castGUID, spellID); 3.3.5a sent
     -- the spell name second. Same fix as UNIT_SPELLCAST_SUCCEEDED in the hub.

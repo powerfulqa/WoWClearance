@@ -617,7 +617,12 @@ local function WC_ClearTooltipFlag(tooltip)
 end
 
 local function WC_AnnotateTooltip(tooltip)
-    if not tooltip or tooltip.__WC_annotated or not tooltip.GetItem then
+    -- Never touch a forbidden tooltip (secure UI): reading its fields errors.
+    if not tooltip or (tooltip.IsForbidden and tooltip:IsForbidden()) then
+        return
+    end
+    -- Do not add a visibility check here: the post-call runs BEFORE Show().
+    if tooltip.__WC_annotated or not tooltip.GetItem then
         return
     end
     -- WC's own hidden scan tooltip goes through the same item post-call:

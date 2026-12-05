@@ -180,6 +180,22 @@ function WC_compCache.applySellBorder(button, bag, slot)
     if not button then
         return
     end
+    -- While a bag-update flush is pending, skip a button that already shows
+    -- this slot: the flush's repaintSellBorders paints every registered
+    -- button once the burst settles. Forever's combined bag runs
+    -- UpdateItems on every BAG_UPDATE, so without this an AOE loot of N
+    -- items ran a full sell decision per slot N times. A button not yet
+    -- registered, or now showing another slot, still paints at once.
+    local pending = WC_compCache.bagUpdateFrame
+    if
+        pending
+        and pending:IsShown()
+        and WC_compCache.sellBorderButtons[button]
+        and button._wc_sellBag == bag
+        and button._wc_sellSlot == slot
+    then
+        return
+    end
     -- Stash (bag, slot) on the button so the refresh helper (called from
     -- the Character Settings toggle / colour picker / list mutation) can
     -- re-evaluate the predicate without re-walking the bag tree to figure

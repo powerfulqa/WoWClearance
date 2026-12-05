@@ -2306,12 +2306,13 @@ local function WC_Delay(seconds, func)
         return
     end
     WC_timers[#WC_timers + 1] = { t = seconds, f = func }
+    WC_delayFrame:Show()
 end
 
+-- The frame runs only while a timer is queued: it hides itself when the
+-- queue empties and WC_Delay shows it again (2026-12 audit; it used to run
+-- every frame for the whole session).
 WC_delayFrame:SetScript("OnUpdate", function(self, elapsed)
-    if #WC_timers == 0 then
-        return
-    end
     for i = #WC_timers, 1, -1 do
         local item = WC_timers[i]
         item.t = item.t - elapsed
@@ -2322,6 +2323,9 @@ WC_delayFrame:SetScript("OnUpdate", function(self, elapsed)
                 geterrorhandler()(err)
             end
         end
+    end
+    if #WC_timers == 0 then
+        self:Hide()
     end
 end)
 -- Expose WC_Delay to split files via NS. Used by post-Stage-7
@@ -4883,22 +4887,17 @@ NS.ToggleDiffSinceLogin = WC_ToggleDiffSinceLogin
 -- "item:ID" for everything on a fresh login. SetHyperlink fires an
 -- async client-cache request; by the time the user runs /wc bugreport
 -- later in the session, the client has received the responses and
--- names resolve properly. The single-sweep is fine for the typical
--- delete-list size (100-500 entries) - the client batches these
--- server-side and the burst settles in a couple of seconds.
+-- names resolve properly. 2026-12 audit: this used to render a tooltip
+-- (SetHyperlink) per entry, all in one frame, which hitched for a big
+-- list. RequestLoadItemDataByID asks for the same data without a render,
+-- and cached items are skipped.
 local function WC_PrimeDeleteListItemCache()
     if not (DB and DB.deleteList) then
         return
     end
-    local st = NS.scanTooltip
-    if not st then
-        return
-    end
     for id in pairs(DB.deleteList) do
-        if type(id) == "number" then
-            pcall(st.SetOwner, st, UIParent, "ANCHOR_NONE")
-            pcall(st.ClearLines, st)
-            pcall(st.SetHyperlink, st, "item:" .. id)
+        if type(id) == "number" and not C_Item.IsItemDataCachedByID(id) then
+            C_Item.RequestLoadItemDataByID(id)
         end
     end
 end
@@ -5292,25 +5291,26 @@ local function FinishRun()
         WC_compCache.onSoldCopper(goldThisVendoring)
     end
 
-    -- One summary builder for the mid-run and final lines below, so the
-    -- exit paths can't drift on wording. (The run never deletes since
-    -- v0.6.0, so there is no delete phrasing.)
-    local function WC_BatchSummary(final)
-        if final then
-            return string.format(
-                L["Vendoring complete! Sold |cffffff00%d|r items. |cffb6ffb6Money Collected:|r %s"],
-                WC_batchTotalSold,
-                CopperToColoredText(WC_batchTotalGold)
-            )
-        end
-        return string.format(L["Sold |cffffff00%d|r items so far. Checking for more..."], WC_batchTotalSold)
+    -- One summary line for every exit path below, so they can't drift on
+    -- wording. 2026-12 audit: the mid-run "so far" line is gone; the player
+    -- sees one line per vendor visit. (The run never deletes since v0.6.0,
+    -- so there is no delete phrasing.)
+    local function WC_BatchSummary()
+        return string.format(
+            L["Sold |cffffff00%d|r %s for %s."],
+            WC_batchTotalSold,
+            WC_batchTotalSold == 1 and L["item"] or L["items"],
+            CopperToColoredText(WC_batchTotalGold)
+        )
     end
 
     -- Check if merchant is still open - delay re-scan so server can process sold items
     if MerchantFrame and MerchantFrame:IsShown() then
-        PrintNice(WC_BatchSummary(false))
         WC_Delay(1.0, function()
             if not MerchantFrame or not MerchantFrame:IsShown() or WC_compCache.merchantBuysNothing then
+                -- Closed (or refused everything) during the wait: still
+                -- report what this run sold.
+                PrintNice(WC_BatchSummary())
                 return
             end
             -- A run that started during the wait (merchant re-opened, Force
@@ -5336,14 +5336,14 @@ local function FinishRun()
                 worker:Show()
             else
                 -- Nothing left - print final summary
-                PrintNice(WC_BatchSummary(true))
+                PrintNice(WC_BatchSummary())
             end
         end)
         return
     end
 
     -- All done - print final summary
-    PrintNice(WC_BatchSummary(true))
+    PrintNice(WC_BatchSummary())
 
 end
 
@@ -5601,6 +5601,7 @@ local function StartRun(force)
                 WC_BumpStat("totalRepairCopper", repairCost)
                 WC_session.repairs = WC_session.repairs + 1
                 WC_session.repairCopper = WC_session.repairCopper + repairCost
+                PrintNicef(L["Repaired for %s."], CopperToColoredText(repairCost))
             end
         end
     end
@@ -5615,7 +5616,11 @@ local function StartRun(force)
     BuildQueue(false)
 
     if #queue == 0 then
-        PrintNice(L["Nothing to sell."])
+        -- Only when the player asked (Force Sell); a normal visit with
+        -- nothing to sell stays quiet (2026-12 audit).
+        if force then
+            PrintNice(L["Nothing to sell."])
+        end
         WC_compCache.vendorRunning = false
         return
     end
@@ -5845,6 +5850,21 @@ StaticPopupDialogs["WC_CONFLICT_WARNING"] = {
 
 StaticPopupDialogs["WC_CONFIRM_CLEAN_UPGRADES"] = {
     text = L["Remove |cffffff00%d|r stale 'Upgrade'-tagged entries from your Keep List?\n|cffaaaaaaThese items were auto-tagged as upgrades but are no longer above your currently-equipped iLvl. Manual Keep List entries (no auto-tag) and 'Worn'-tagged entries are not affected.|r"],
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function(self, data)
+        if type(data) == "function" then
+            data()
+        end
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+    preferredIndex = 3,
+}
+
+StaticPopupDialogs["WC_CONFIRM_CLEAN_LISTS"] = {
+    text = L["Remove |cffffff00%d|r items that are on more than one list?\n|cffaaaaaaEach stays on one list: Keep List first, then Delete List, then Sell List.|r"],
     button1 = YES,
     button2 = NO,
     OnAccept = function(self, data)
@@ -6623,9 +6643,9 @@ SlashCmdList["WOWCLEARANCE"] = function(msg)
         -- live here is duplication. Keeps the command so the
         -- conventional /<addon> help expectation still gives a useful
         -- response.
-        PrintNice(L["|cffffff00WoWClearance|r: type |cffffff00/wc|r to open settings."])
+        PrintNice(L["|cffffff00WoWClearance|r: type |cffffff00/wc|r to open settings. The Help page there has the full FAQ."])
         PrintNice(
-            L["|cffaaaaaaThe Slash Commands section there has every command with click-to-run buttons. The Help page there has the full FAQ.|r"]
+            L["|cffaaaaaaEvery command, with click-to-run buttons, is on the WoWClearance page of the game's Options (AddOns tab).|r"]
         )
         return
     end
@@ -6706,19 +6726,25 @@ SlashCmdList["WOWCLEARANCE"] = function(msg)
         local conflicts = WC_ScanListConflicts()
         WC_PrintConflictReport(conflicts)
         if rest == "apply" and #conflicts > 0 then
-            local removed = WC_ApplyCleanResolution(conflicts)
-            PrintNicef(
-                L["Removed |cffffff00%d|r duplicate entr%s (Keep List wins, then Delete List, then Sell List)."],
-                removed,
-                removed == 1 and "y" or "ies"
-            )
-            local wp = _G["WoWClearanceOptionsWhitelist"]
-            if wp and wp.listUI then
-                wp.listUI:Refresh()
-            end
-            local bp = _G["WoWClearanceOptionsBlacklist"]
-            if bp and bp.listUI then
-                bp.listUI:Refresh()
+            -- Confirm first, like "clean upgrades apply": this removes list entries.
+            local dialog = StaticPopup_Show("WC_CONFIRM_CLEAN_LISTS", #conflicts)
+            if dialog then
+                dialog.data = function()
+                    local removed = WC_ApplyCleanResolution(conflicts)
+                    PrintNicef(
+                        L["Removed |cffffff00%d|r duplicate entr%s (Keep List wins, then Delete List, then Sell List)."],
+                        removed,
+                        removed == 1 and "y" or "ies"
+                    )
+                    local wp = _G["WoWClearanceOptionsWhitelist"]
+                    if wp and wp.listUI then
+                        wp.listUI:Refresh()
+                    end
+                    local bp = _G["WoWClearanceOptionsBlacklist"]
+                    if bp and bp.listUI then
+                        bp.listUI:Refresh()
+                    end
+                end
             end
         elseif #conflicts > 0 then
             PrintNice(L["Run |cffffff00/wc clean apply|r to fix them (Keep List wins, then Delete List, then Sell List)."])
@@ -6726,7 +6752,9 @@ SlashCmdList["WOWCLEARANCE"] = function(msg)
         return
     end
 
-    -- Unknown subcommand - open options
+    -- Unknown subcommand: say so (a typo used to open settings silently),
+    -- then open options as before.
+    PrintNicef(L["Unknown command '%s'. Type |cffffff00/wc help|r for help."], cmd)
     NS.OpenOptionsPanel("WoWClearanceOptionsMain")
 end
 
@@ -6912,7 +6940,7 @@ f:SetScript("OnEvent", function(self, event, ...)
             if NS.InstallBagContextHookOnce then NS.InstallBagContextHookOnce() end
             if WC_manualSell and WC_manualSell.installHookOnce then
                 WC_manualSell.installHookOnce()
-        WC_compCache.installExternalActionHooksOnce()
+                WC_compCache.installExternalActionHooksOnce()
             end
         elseif addonName == "Bagnon" then
             -- The host bag UI's slot class was registered during its load

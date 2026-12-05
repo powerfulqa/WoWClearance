@@ -1112,7 +1112,7 @@ function NS.BuildSlashCommandList(content, firstAnchor)
     -- rather than one long undifferentiated run.
     local SLASH_ROWS = {
         { heading = L["Basics"] },
-        { label = "|cffffff00/wc|r  " .. L["Open settings |cffaaaaaa(you are here)|r"] },
+        { label = "|cffffff00/wc|r  " .. L["Open the settings window"] },
         {
             run = "status",
             label = "|cffffff00/wc status|r  " .. L["Is WoWClearance currently on or off?"],
@@ -1157,6 +1157,10 @@ function NS.BuildSlashCommandList(content, firstAnchor)
             run = "rules",
             label = "|cffffff00/wc rules|r  "
                 .. L["See every active rule + the order WC applies them"],
+        },
+        {
+            prefill = "/wc sellinfo ",
+            label = "|cffffff00/wc sellinfo [bag slot]|r  " .. L["Why an item will or won't sell"],
         },
         {
             run = "highlight",
@@ -1217,6 +1221,14 @@ function NS.BuildSlashCommandList(content, firstAnchor)
     -- or unindenting after a heading. cmdHeader lives at x=0; any command
     -- label or heading label lives at x=LABEL_COL_X.
     local prevX = 0
+    -- The Loot Log row only works with the Loot module on.
+    if not C_AddOns.IsAddOnLoaded(WC_LOOT_MODULE) then
+        for i = #SLASH_ROWS, 1, -1 do
+            if SLASH_ROWS[i].run == "loot" then
+                table.remove(SLASH_ROWS, i)
+            end
+        end
+    end
     for i, row in ipairs(SLASH_ROWS) do
         if row.heading then
             -- Section divider: thin gold line spanning the full content
