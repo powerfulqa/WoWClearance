@@ -86,6 +86,8 @@ leaves sibling callers broken.
 - Lazy never overrides a `WC-TRAP:` marker: "simpler" is not a reason to
   remove one. Read its pointer first (see below).
 
+Before adding a feature, panel or setting, read **[docs/PRODUCT.md](docs/PRODUCT.md)**: the one-sentence purpose, what is out of scope (decided), the feature-request questions, the UI rules, and the in-game performance checks to run before and after a change.
+
 For a one-screen orientation (which file owns what, the boundaries, and a "where do I change X?" table), read the code map in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** first.
 
 For the deep reference, **read [docs/ADDON_GUIDE.md](docs/ADDON_GUIDE.md)**. It is the prescriptive guide for working in this codebase and covers:
