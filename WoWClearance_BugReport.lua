@@ -443,14 +443,32 @@ local function WC_BuildBugReport()
             end
         end
     end
-    local decoratedCount = 0
+    -- Visible / showing a border: tells "never handed any slots" from
+    -- "drawn but covered" when a player reports missing borders.
+    local decoratedCount, visibleCount, shownCount = 0, 0, 0
     if WC_compCache.sellBorderButtons then
-        for _ in pairs(WC_compCache.sellBorderButtons) do
+        for button in pairs(WC_compCache.sellBorderButtons) do
             decoratedCount = decoratedCount + 1
+            if button:IsVisible() then
+                visibleCount = visibleCount + 1
+                if button._wc_sellBorder and button._wc_sellBorder:IsVisible() then
+                    shownCount = shownCount + 1
+                end
+            end
         end
     end
-    add("Decorated slot buttons (this session): " .. tostring(decoratedCount))
+    add(
+        "Decorated slot buttons (this session): "
+            .. tostring(decoratedCount)
+            .. " ("
+            .. tostring(visibleCount)
+            .. " on screen, "
+            .. tostring(shownCount)
+            .. " with a border)"
+    )
+    add("Item highlighting master switch: " .. (DB.itemHighlighting ~= false and "on" or "off"))
     add("Host bag-UI border hook installed: " .. (WC_compCache._hostBagBorderHookInstalled and "yes" or "no"))
+    add("DaylightUI slot rings hooked: " .. (WC_compCache._pluginApiRingsInstalled and "yes" or "no"))
 
     add("")
     add("--- Allow Lists ---")
