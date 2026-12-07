@@ -6,7 +6,7 @@ release history is in [its own changelog](https://github.com/powerfulqa/EbonClea
 Version numbers there belong to that project and do not continue into
 this one.
 
-### Unreleased
+### v0.11.0
 
 - **The DaylightUI look is back, with no wait.** With DaylightUI
   installed, WoWClearance's windows, settings and Alt+Right-Click menu
