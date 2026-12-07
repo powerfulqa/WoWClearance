@@ -384,6 +384,12 @@ local function WC_buildHelpEntries()
         panel = "WoWClearanceOptionsMerchant",
     },
     {
+        id = "gate-daylight-look",
+        q = L["Use DaylightUI look"],
+        a = L["With DaylightUI installed, WoWClearance's windows, settings and Alt+Right-Click menu use its look. Turn it off on the main settings page, or in WoWClearance's section of DaylightUI's options, then type /reload to go back to the normal look."],
+        panel = "WoWClearanceOptionsMain",
+    },
+    {
         id = "gate-item-highlighting",
         q = L["Item highlighting"],
         a = L["One switch for all item highlighting. Off hides every bag border and item level, and greys out their options. Your choices are kept for when you turn it back on. Type /wc highlight to flip it from chat."],

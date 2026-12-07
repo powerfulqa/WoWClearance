@@ -1009,7 +1009,37 @@ local function BuildMainPanel(panel, content)
     -- window, where opening a page calls CloseAllBags. The standalone window
     -- has no such limitation, so the warning would be false there.
     local hostNote = content:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    hostNote:SetPoint("TOPLEFT", warnConflictCB, "BOTTOMLEFT", 0, -14)
+    -- DaylightUI look (WoWClearance_Daylight.lua), saved in
+    -- WoWClearanceDB.daylightLook (nil = on). Only shown with DaylightUI.
+    local lastCB = warnConflictCB
+    if _G.DaylightUI then
+        local daylightCB = NS.AddCheckbox(
+            content,
+            "WoWClearanceDaylightLookCB",
+            warnConflictCB,
+            L["Use DaylightUI look"],
+            function()
+                return not (WoWClearanceDB and WoWClearanceDB.daylightLook == false)
+            end,
+            function(v)
+                if WoWClearanceDB then
+                    WoWClearanceDB.daylightLook = v and true or false
+                end
+            end,
+            -2
+        )
+        daylightCB:HookScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(L["Use DaylightUI look"], 1, 1, 1)
+            GameTooltip:AddLine(L["WoWClearance's windows, settings and item menu in DaylightUI's style. Takes a /reload."], nil, nil, nil, true)
+            GameTooltip:Show()
+        end)
+        daylightCB:HookScript("OnLeave", function()
+            GameTooltip:Hide()
+        end)
+        lastCB = daylightCB
+    end
+    hostNote:SetPoint("TOPLEFT", lastCB, "BOTTOMLEFT", 0, -14)
     WC_compCache.setPanelWidth(hostNote, 16)
     hostNote:SetJustifyH("LEFT")
     if hostNote.SetWordWrap then

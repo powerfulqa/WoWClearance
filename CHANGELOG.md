@@ -6,6 +6,15 @@ release history is in [its own changelog](https://github.com/powerfulqa/EbonClea
 Version numbers there belong to that project and do not continue into
 this one.
 
+### Unreleased
+
+- **The DaylightUI look is back, with no wait.** With DaylightUI
+  installed, WoWClearance's windows, settings and Alt+Right-Click menu
+  get its look again, as soon as they open. Before, a skin addon's
+  automatic detection could leave a window plain for up to 20 seconds.
+  Turn it off with **Use DaylightUI look** on the main page, or in
+  WoWClearance's section of DaylightUI's options, then type `/reload`.
+
 ### v0.10.0
 
 Two new delete options, simpler settings pages, and less work per bag
