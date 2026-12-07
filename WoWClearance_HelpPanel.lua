@@ -90,6 +90,18 @@ local function WC_buildHelpEntries()
         panel = "WoWClearanceOptionsDeletionSettings",
     },
     {
+        id = "gate-used-quest-items",
+        q = L["What does 'Mark used quest items for deletion' do?"],
+        a = L["Off by default. When on, Delete Next also deletes quest items you no longer need, after your Delete List and before greys: items for quests you have finished, and items that start a quest your race or class can never take. Never touches keep-listed items, or quest items you still need."],
+        panel = "WoWClearanceOptionsDeletionSettings",
+    },
+    {
+        id = "gate-skip-delete-typing",
+        q = L["What does 'Skip typing DELETE' do?"],
+        a = L["Off by default. Deleting a rare or better item makes the game ask you to type DELETE. When on, WoWClearance types it for you, but only for items vendors won't buy and for items Delete Next removes. You still click Yes yourself."],
+        panel = "WoWClearanceOptionsDeletionSettings",
+    },
+    {
         id = "gate-warn-conflicting-addons",
         q = L["What does 'Warn about conflicting addons' do?"],
         a = L["On by default (on the main WoWClearance panel). When another addon that deletes items is loaded and 'Allow items to be deleted' is on, a popup at login points it out. Running both can make items disappear unexpectedly, so turn one of them off. Off = no popup; use it if you run both on purpose."],

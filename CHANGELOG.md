@@ -6,6 +6,18 @@ release history is in [its own changelog](https://github.com/powerfulqa/EbonClea
 Version numbers there belong to that project and do not continue into
 this one.
 
+### Unreleased
+
+- **New: Mark used quest items for deletion.** Delete Next can now
+  remove quest items you no longer need: items for quests you have
+  finished, and items that start a quest your race or class can never
+  take. Keep-listed items and quest items you still need are never
+  touched. Off until you turn it on, in Delete Settings.
+- **New: Skip typing DELETE.** Deleting a rare or better item makes the
+  game ask you to type DELETE. With this on, WoWClearance types it for
+  you for items vendors won't buy and for items Delete Next removes. You
+  still click Yes. Off until you turn it on, in Delete Settings.
+
 ### v0.9.1
 
 - **Loot from the missing-realm days is back on your character.** On

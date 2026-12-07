@@ -326,6 +326,47 @@ check("equipped rescues a listed item",
 check("locked slot is skipped this tick",
     delAs(deletable({ locked = true }), false, "locked"))
 
+-- Mark used quest items: fixtures use a fake quest log.
+local doneQuests = { [100] = true, [200] = true }
+local function usedQ(o)
+    o.isDone = function(id)
+        return doneQuests[id] == true
+    end
+    o.raceBit = o.raceBit or 1 -- Human
+    o.factionBits = o.factionBits or 1101 -- Alliance
+    o.classBit = o.classBit or 8 -- Rogue
+    return NS.Decision.usedQuestItem(o)
+end
+local function qIs(o, want, token)
+    local ok, why = usedQ(o)
+    return ok == want and why == token
+end
+check("quest item: listed quest done -> delete", qIs({ doneRow = { 300, 200 } }, true, "questDone"))
+check("quest item: listed quest not done -> keep", qIs({ doneRow = { 300 } }, false, nil))
+check("starter: own quest done -> delete", qIs({ starterRow = { 100 } }, true, "questDone"))
+check("starter: own quest not done -> keep", qIs({ starterRow = { 300 } }, false, nil))
+check("starter: other race only -> delete", qIs({ starterRow = { 300, 2, 0 } }, true, "questLocked"))
+check("starter: own race -> keep", qIs({ starterRow = { 300, 1, 0 } }, false, nil))
+check("starter: other class only -> delete", qIs({ starterRow = { 300, 0, 4 } }, true, "questLocked"))
+check("starter: class mask with own bit -> keep", qIs({ starterRow = { 300, 0, 12 } }, false, nil))
+check("starter: unknown race uses faction (Horde-only mask)",
+    qIs({ starterRow = { 300, 946, 0 }, raceBit = 0 }, true, "questLocked"))
+check("starter: unknown race and faction -> keep",
+    qIs({ starterRow = { 300, 946, 0 }, raceBit = 0, factionBits = 0 }, false, nil))
+check("GOLDEN: carried-on starter waits for the later quest",
+    qIs({ starterRow = { 100 }, doneRow = { 300 } }, false, nil))
+check("live starter: quest done, not in log -> delete", qIs({ liveQuestID = 200 }, true, "questDone"))
+check("live starter: quest in log -> keep", qIs({ liveQuestID = 200, liveActive = true }, false, nil))
+check("live starter: quest not done -> keep", qIs({ liveQuestID = 300 }, false, nil))
+check("quest log no answer keeps it", qIs({ starterRow = { 999 } }, false, nil))
+
+local fill = NS.Decision.fillDeletePrompt
+check("skip DELETE: off fills nothing", fill(false, 0, true) == false)
+check("skip DELETE: no vendor price fills", fill(true, 0, false) == true)
+check("skip DELETE: sellable item keeps the prompt", fill(true, 500, false) == false)
+check("skip DELETE: uncached price keeps the prompt", fill(true, nil, false) == false)
+check("skip DELETE: Delete Next fills a sellable item", fill(true, 500, true) == true)
+
 print()
 if fails > 0 then
     io.stderr:write("RESULT: " .. fails .. " test(s) failed\n")

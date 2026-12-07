@@ -230,6 +230,36 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
             L["|cff888888Delete Next also removes grey items, cheapest first, after your Delete List. Never touches keep-listed items, equipment, or quest items.|r"]
         )
 
+        -- Delete Next also removes quest items this character no longer
+        -- needs (NS.Decision.usedQuestItem).
+        local questCB =
+            CreateFrame("CheckButton", "WoWClearanceMarkUsedQuestCB", self, "InterfaceOptionsCheckButtonTemplate")
+        questCB:SetPoint("TOPLEFT", greyNote, "BOTTOMLEFT", -26, -8)
+        questCB:SetChecked(DB.markUsedQuestItems)
+        local questText = _G[questCB:GetName() .. "Text"]
+        if questText then
+            questText:SetText(L["Mark used quest items for deletion"])
+            WC_compCache.setPanelWidth(questText, 60)
+            questText:SetJustifyH("LEFT")
+            if questText.SetWordWrap then
+                questText:SetWordWrap(true)
+            end
+        end
+        local questNote = self:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+        questNote:SetPoint("TOPLEFT", questCB, "BOTTOMLEFT", 26, -2)
+        WC_compCache.setPanelWidth(questNote, 60)
+        questNote:SetJustifyH("LEFT")
+        if questNote.SetWordWrap then
+            questNote:SetWordWrap(true)
+        end
+        questNote:SetText(
+            L["|cff888888Delete Next also removes quest items you no longer need: ones for quests you have finished, and ones that start a quest your character can never take. Never touches keep-listed items.|r"]
+        )
+        questCB:SetScript("OnClick", function()
+            DB.markUsedQuestItems = questCB:GetChecked() and true or false
+            PlaySound(DB.markUsedQuestItems and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+        end)
+
         -- v2.60.0 (Serv follow-up): the "Protect high-iLvl items from
         -- auto-mark" toggle was briefly on this panel
         -- but moved to Keep Settings on Serv's request - it's semantically
@@ -248,7 +278,7 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
             self,
             "InterfaceOptionsCheckButtonTemplate"
         )
-        knownRecipeCB:SetPoint("TOPLEFT", greyNote, "BOTTOMLEFT", -26, -8)
+        knownRecipeCB:SetPoint("TOPLEFT", questNote, "BOTTOMLEFT", -26, -8)
         knownRecipeCB:SetChecked(DB.autoMarkKnownUnsellableRecipes)
         local knownRecipeText = _G[knownRecipeCB:GetName() .. "Text"]
         if knownRecipeText then
@@ -270,6 +300,36 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
             L["|cff888888Learned profession recipes with no vendor value (some low-rank Cooking recipes, low-level schematics). Needs 'Sell recipes you already know' on in Merchant Settings.|r"]
         )
 
+        -- Types DELETE into the game's rare-item delete prompt, for items
+        -- no vendor buys and for Delete Next. The player still presses Yes.
+        local skipTypeCB =
+            CreateFrame("CheckButton", "WoWClearanceSkipDeleteTypingCB", self, "InterfaceOptionsCheckButtonTemplate")
+        skipTypeCB:SetPoint("TOPLEFT", knownRecipeNote, "BOTTOMLEFT", -26, -8)
+        skipTypeCB:SetChecked(DB.skipDeleteTyping)
+        local skipTypeText = _G[skipTypeCB:GetName() .. "Text"]
+        if skipTypeText then
+            skipTypeText:SetText(L["Skip typing DELETE"])
+            WC_compCache.setPanelWidth(skipTypeText, 60)
+            skipTypeText:SetJustifyH("LEFT")
+            if skipTypeText.SetWordWrap then
+                skipTypeText:SetWordWrap(true)
+            end
+        end
+        local skipTypeNote = self:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+        skipTypeNote:SetPoint("TOPLEFT", skipTypeCB, "BOTTOMLEFT", 26, -2)
+        WC_compCache.setPanelWidth(skipTypeNote, 60)
+        skipTypeNote:SetJustifyH("LEFT")
+        if skipTypeNote.SetWordWrap then
+            skipTypeNote:SetWordWrap(true)
+        end
+        skipTypeNote:SetText(
+            L["|cff888888Fills in DELETE for you when you delete a rare or better item that vendors won't buy, or one Delete Next removes. You still click Yes.|r"]
+        )
+        skipTypeCB:SetScript("OnClick", function()
+            DB.skipDeleteTyping = skipTypeCB:GetChecked() and true or false
+            PlaySound(DB.skipDeleteTyping and SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_ON or SOUNDKIT.IG_MAINMENU_OPTION_CHECKBOX_OFF)
+        end)
+
         -- v2.44.4: announce-in-chat toggle. Gates the "WC just deleted /
         -- marked X" lines. Default ON (destructive actions should be
         -- visible); turn off if the chat noise is unwelcome. Asked for
@@ -280,7 +340,7 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
             self,
             "InterfaceOptionsCheckButtonTemplate"
         )
-        announceCB:SetPoint("TOPLEFT", knownRecipeNote, "BOTTOMLEFT", -26, -8)
+        announceCB:SetPoint("TOPLEFT", skipTypeNote, "BOTTOMLEFT", -26, -8)
         announceCB:SetChecked(DB.announceAutoDelete ~= false)
         local announceText = _G[announceCB:GetName() .. "Text"]
         if announceText then
@@ -355,18 +415,26 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
         refreshAutoCBEnabled = function()
             if DB.enableDeletion then
                 greyCB:Enable()
+                questCB:Enable()
                 announceCB:Enable()
                 if greyText then
                     greyText:SetTextColor(1, 0.82, 0)
+                end
+                if questText then
+                    questText:SetTextColor(1, 0.82, 0)
                 end
                 if announceText then
                     announceText:SetTextColor(1, 0.82, 0)
                 end
             else
                 greyCB:Disable()
+                questCB:Disable()
                 announceCB:Disable()
                 if greyText then
                     greyText:SetTextColor(0.5, 0.5, 0.5)
+                end
+                if questText then
+                    questText:SetTextColor(0.5, 0.5, 0.5)
                 end
                 if announceText then
                     announceText:SetTextColor(0.5, 0.5, 0.5)
@@ -427,7 +495,9 @@ DeletionSettingsPanel:SetScript("OnShow", function(self)
             local db = NS.DB
             delCB:SetChecked(db.enableDeletion)
             greyCB:SetChecked(db.markGreyForDeletion)
+            questCB:SetChecked(db.markUsedQuestItems)
             knownRecipeCB:SetChecked(db.autoMarkKnownUnsellableRecipes)
+            skipTypeCB:SetChecked(db.skipDeleteTyping)
             announceCB:SetChecked(db.announceAutoDelete ~= false)
             for q, entry in pairs(rarityCBs) do
                 entry.cb:SetChecked(db.announceAutoDeleteQualities[q] ~= false)

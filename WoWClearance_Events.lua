@@ -359,6 +359,7 @@ WC_compCache.settingsProfileFields = {
     -- deletion + auto-mark
     enableDeletion = true,
     markGreyForDeletion = true,
+    markUsedQuestItems = true,
     announceAutoDelete = true,
     announceAutoDeleteQualities = true,
     autoMarkKnownUnsellableRecipes = true,
@@ -953,6 +954,14 @@ local function EnsureDB()
     -- Delete Next also removes grey items. Destructive, so default OFF.
     if type(DB.markGreyForDeletion) ~= "boolean" then
         DB.markGreyForDeletion = false
+    end
+    -- Delete Next also removes starter items of finished quests. Default OFF.
+    if type(DB.markUsedQuestItems) ~= "boolean" then
+        DB.markUsedQuestItems = false
+    end
+    -- Type DELETE into the game's rare-item delete prompt. Off by default.
+    if type(DB.skipDeleteTyping) ~= "boolean" then
+        DB.skipDeleteTyping = false
     end
     -- DB.autoMarkResilience (the Resilience auto-mark, removed 2026-12-05:
     -- Forever gear has no Resilience stat) stays in old saves, read by nothing.
@@ -4405,6 +4414,33 @@ function WC_compCache.deletePopupShown()
         or false
 end
 
+-- "Skip typing DELETE": the game's rare-item delete prompt asks the player
+-- to type DELETE. When NS.Decision.fillDeletePrompt allows it, type it for
+-- them. Never press Yes and never call the dialog's OnAccept: the delete is
+-- protected and needs the player's own click (porting lesson 16). The event
+-- is synchronous, so a Delete Next press is still inside deleteFromInput
+-- here; the fill waits a frame because Blizzard's handler shows the prompt
+-- and the two handlers run in no fixed order.
+function WC_compCache.onDeleteItemConfirm()
+    local fromDeleteNext = WC_compCache.deleteFromInput == true
+    local kind, itemID = GetCursorInfo()
+    local sellPrice = kind == "item" and itemID and select(11, GetItemInfo(itemID)) or nil
+    if not NS.Decision.fillDeletePrompt(DB.skipDeleteTyping, sellPrice, fromDeleteNext) then
+        return
+    end
+    C_Timer.After(0, function()
+        for _, which in ipairs({ "DELETE_GOOD_ITEM", "DELETE_GOOD_QUEST_ITEM" }) do
+            local dialog = StaticPopup_FindVisible(which)
+            local editBox = dialog and dialog:GetEditBox()
+            if editBox then
+                editBox:SetText(DELETE_ITEM_CONFIRM_STRING)
+                dialog:GetButton1():Enable()
+                return
+            end
+        end
+    end)
+end
+
 -- Stats, the recent-deleted ring and the chat line for a delete that
 -- executeBagSlotDelete confirmed.
 function WC_compCache.countBagSlotDelete(itemID, count, quality, announce)
@@ -4469,6 +4505,52 @@ function WC_compCache.nextGreyToDelete()
     end
     if best then
         return best[1], best[2], best[3], best[4], best[5]
+    end
+end
+
+-- The first quest item NS.Decision.usedQuestItem calls clutter, for "Mark
+-- used quest items for deletion": listed in WoWClearance_QuestData.lua, or
+-- a starter the bag slot names. Same vetoes as the grey picker except the
+-- quest-item one. Returns bag, slot, itemID, count, quality, or nil.
+function WC_compCache.nextUsedQuestItem()
+    local DB = NS.DB
+    local keepList = DB.blacklist
+    local accountKeep = NS.ADB and NS.ADB.whitelist
+    local blacklistAuto = DB.blacklistAuto
+    local deleteList = DB.deleteList
+    local doneRows = NS.QuestItemsDone or {}
+    local starterRows = NS.QuestStarterItems or {}
+    local q = {
+        isDone = C_QuestLog.IsQuestFlaggedCompleted,
+        raceBit = (NS.QuestRaceBits or {})[select(2, UnitRace("player")) or ""] or 0,
+        factionBits = (NS.QuestFactionRaceBits or {})[UnitFactionGroup("player") or ""] or 0,
+        classBit = (NS.QuestClassBits or {})[select(2, UnitClass("player")) or ""] or 0,
+    }
+    local snap = WC_compCache.acquireFlushSnapshot()
+    for i = 1, #snap.entries do
+        local e = snap.entries[i]
+        local id = e.itemID
+        if id and GetContainerItemID(e.bag, e.slot) == id
+            and not (keepList and keepList[id])
+            and not (accountKeep and accountKeep[id])
+            and not (blacklistAuto and blacklistAuto[id])
+            and not (deleteList and deleteList[id])
+            and not (WC_compCache.hostLocked and WC_compCache.hostLocked(id))
+        then
+            q.itemID, q.doneRow, q.starterRow = id, doneRows[id], starterRows[id]
+            q.liveQuestID, q.liveActive = nil, nil
+            if not q.doneRow and not q.starterRow then
+                local info = C_Container.GetContainerItemQuestInfo(e.bag, e.slot)
+                q.liveQuestID, q.liveActive = info and info.questID, info and info.isActive
+            end
+            if (q.doneRow or q.starterRow or q.liveQuestID) and NS.Decision.usedQuestItem(q) then
+                local cInfo = C_Container.GetContainerItemInfo(e.bag, e.slot)
+                local count = cInfo and cInfo.stackCount
+                if cInfo and not cInfo.isLocked and count and count > 0 then
+                    return e.bag, e.slot, id, count, cInfo.quality
+                end
+            end
+        end
     end
 end
 
@@ -4827,7 +4909,7 @@ end
 -- widths) don't affect what the addon does, so they're excluded.
 local WC_TOGGLE_WATCH_LIST = {
     -- destructive
-    "enableDeletion", "markGreyForDeletion",
+    "enableDeletion", "markGreyForDeletion", "markUsedQuestItems", "skipDeleteTyping",
     "announceAutoDelete", "warnConflictingAddons",
     -- auto-mark
     "autoMarkKnownUnsellableRecipes",
@@ -6106,8 +6188,9 @@ function WoWClearance_ForceSell()
     StartRun(true)
 end
 
--- Delete ONE item: the next eligible Delete List item, else (with "Mark grey
--- items for deletion" on) the cheapest grey. Bound to a key and to the
+-- Delete ONE item: the next eligible Delete List item, else (with "Mark used
+-- quest items for deletion" on) a finished quest's starter item, else (with
+-- "Mark grey items for deletion" on) the cheapest grey. Bound to a key and to the
 -- Delete List panel's button, so it runs inside the player's key press or
 -- click: the only time Forever allows DeleteCursorItem (WC-TRAP on
 -- executeBagSlotDelete). MEASURED 2026-10-10: the button deleted a green
@@ -6136,6 +6219,13 @@ function WoWClearance_DeleteNext()
                 deleteNow(e.bag, e.slot, id, count, quality)
                 return
             end
+        end
+    end
+    if DB.markUsedQuestItems then
+        local bag, slot, id, count, quality = WC_compCache.nextUsedQuestItem()
+        if bag then
+            deleteNow(bag, slot, id, count, quality)
+            return
         end
     end
     if DB.markGreyForDeletion then
@@ -6731,6 +6821,9 @@ f:RegisterEvent("PLAYER_REGEN_ENABLED")
 -- that RAID_ROSTER_UPDATE is still accepted: the accept/reject split cannot
 -- be reasoned about from an event's age, only measured.
 f:RegisterEvent("GROUP_ROSTER_UPDATE")
+-- The game's delete prompt is about to show (checked present on Forever,
+-- Blizzard_Game/Camelot/EventRouting.lua).
+f:RegisterEvent("DELETE_ITEM_CONFIRM")
 
 f:SetScript("OnEvent", function(self, event, ...)
     if event == "ADDON_LOADED" then
@@ -7057,6 +7150,8 @@ f:SetScript("OnEvent", function(self, event, ...)
         if groupChannel then
             NS.Comms.FireVersionProbe(groupChannel)
         end
+    elseif event == "DELETE_ITEM_CONFIRM" then
+        WC_compCache.onDeleteItemConfirm()
     end
 
     if event == "PLAYER_LOGIN" then

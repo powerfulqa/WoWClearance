@@ -106,7 +106,7 @@ read_globals = {
     -- inverted; ColorPickerFrame:GetColorAlpha is not), so a reintroduction
     -- would likely carry the inversion back with it.
     "CANCEL",
-    "StaticPopup_Visible",
+    "StaticPopup_Visible", "StaticPopup_FindVisible",
 
     -- Error handler
     "geterrorhandler",
@@ -127,7 +127,7 @@ read_globals = {
     "IsInGuild", "CanGuildBankRepair", "GetGuildBankWithdrawMoney", "GetGuildBankMoney",
 
     -- Unit / player
-    "UnitName", "UnitExists", "UnitClass",
+    "UnitName", "UnitExists", "UnitClass", "UnitRace", "UnitFactionGroup",
     -- "First Surname" on Forever (NameUtil.lua), the spelling of message senders.
     "GetUnitName",
     "IsMounted",
@@ -136,7 +136,7 @@ read_globals = {
     "IsMouseButtonDown",
 
     -- Blizzard constants / static popup buttons
-    "YES", "NO", "OKAY",
+    "YES", "NO", "OKAY", "DELETE_ITEM_CONFIRM_STRING",
     -- Locale strings used by the auto-open container tooltip scan
     "ITEM_OPENABLE", "LOCKED",
     -- Cursor positioning for the bag right-click popup
@@ -227,7 +227,12 @@ read_globals = {
             "GetContainerItemInfo", "GetContainerNumSlots", "GetContainerItemLink",
             "GetContainerItemID", "GetContainerNumFreeSlots",
             "UseContainerItem", "PickupContainerItem",
+            -- Verified on Forever: questID is set on quest-starting items.
+            "GetContainerItemQuestInfo",
         },
+    },
+    C_QuestLog = {
+        fields = { "IsQuestFlaggedCompleted" },
     },
     C_Item = {
         fields = {

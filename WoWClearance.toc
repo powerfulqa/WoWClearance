@@ -24,6 +24,7 @@
 WoWClearance_Kit.lua
 WoWClearance_Core.lua
 WoWClearance_Decision.lua
+WoWClearance_QuestData.lua
 WoWClearance_Locale.lua
 WoWClearance_Protection.lua
 WoWClearance_Process.lua

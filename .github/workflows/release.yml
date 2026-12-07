@@ -82,8 +82,8 @@ jobs:
           # AGENTS.md ships too: it tells an AI coding tool reading the
           # installed addon what the LICENSE allows before it changes or
           # copies anything.
-          cp WoWClearance*.lua WoWClearance.toc Bindings.xml LICENSE AGENTS.md WoWClearance/
-          test -s WoWClearance/LICENSE && test -s WoWClearance/AGENTS.md
+          cp WoWClearance*.lua WoWClearance.toc Bindings.xml LICENSE LICENSE-data.txt AGENTS.md WoWClearance/
+          test -s WoWClearance/LICENSE && test -s WoWClearance/LICENSE-data.txt && test -s WoWClearance/AGENTS.md
           # v0.9.0: the optional Loot module is a second addon folder in the
           # same zip (the game loads only top-level AddOns folders, so it
           # cannot nest inside WoWClearance/). It carries the licence too.

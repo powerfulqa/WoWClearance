@@ -266,6 +266,78 @@ function Decision.deleteEligible(ctx)
     return true, "deleteList"
 end
 
+-- True when mask and bits share any bit. Plain arithmetic so the pure core
+-- needs no bit library (the test harness runs stock Lua 5.1).
+local function WC_bitsOverlap(mask, bits)
+    local p = 1
+    while p <= mask and p <= bits do
+        if math.floor(mask / p) % 2 == 1 and math.floor(bits / p) % 2 == 1 then
+            return true
+        end
+        p = p * 2
+    end
+    return false
+end
+
+-- A mask shuts the character out when it is set, the character's bit is
+-- known, and the two share nothing. Unknown (0 / nil) never shuts out.
+local function WC_maskExcludes(mask, bits)
+    return (mask or 0) ~= 0 and (bits or 0) ~= 0 and not WC_bitsOverlap(mask, bits)
+end
+
+-- Whether a quest item is clutter this character can delete.
+-- q fields:
+--   itemID
+--   doneRow     NS.QuestItemsDone[itemID]: { questID, ... }, done when any is
+--   starterRow  NS.QuestStarterItems[itemID]: { questID, raceMask, classMask }
+--   liveQuestID, liveActive  C_Container.GetContainerItemQuestInfo, for a
+--               starter the tables do not list
+--   isDone(questID)  exactly true when the quest is flagged complete
+--   raceBit, factionBits, classBit  the character's bits (0 when unknown)
+-- Returns true, "questLocked" (a quest this character can never take) or
+-- true, "questDone", else false. Every unknown keeps the item.
+-- WC-TRAP: a doneRow OVERRIDES the starter's own quest. Some starters are
+-- carried on to a later quest; deleting them when the first one finishes
+-- would lose an item the player still needs.
+function Decision.usedQuestItem(q)
+    local isDone = q.isDone
+    local starter = q.starterRow
+    if starter then
+        local raceBits = (q.raceBit or 0) ~= 0 and q.raceBit or q.factionBits
+        if WC_maskExcludes(starter[2], raceBits) or WC_maskExcludes(starter[3], q.classBit) then
+            return true, "questLocked"
+        end
+    end
+    local doneRow = q.doneRow
+    if doneRow then
+        for i = 1, #doneRow do
+            if isDone(doneRow[i]) == true then
+                return true, "questDone"
+            end
+        end
+        return false
+    end
+    if starter and isDone(starter[1]) == true then
+        return true, "questDone"
+    end
+    if not starter and q.liveQuestID and not q.liveActive and isDone(q.liveQuestID) == true then
+        return true, "questDone"
+    end
+    return false
+end
+
+-- Whether to type DELETE into the game's rare-item delete prompt for the
+-- player. Only when the setting is on, and only for an item no vendor buys
+-- (sellPrice exactly 0; nil means not cached yet, so the prompt stays) or
+-- one Delete Next is removing (the player put it on the Delete List). The
+-- player still has to press Yes: that click is what makes the delete legal.
+function Decision.fillDeletePrompt(enabled, sellPrice, fromDeleteNext)
+    if not enabled then
+        return false
+    end
+    return fromDeleteNext == true or sellPrice == 0
+end
+
 -- ---------------------------------------------------------------------------
 -- Adapters: capture everything the core needs from the live game state.
 -- ---------------------------------------------------------------------------

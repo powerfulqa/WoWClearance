@@ -53,7 +53,7 @@ Hover an item and its tooltip says **Keep**, **Will Sell**, **Will Delete** or *
 
 The game does not let addons delete items on their own. Put items on your **Delete List**, then press **Delete Next** (a button, or a key you bind) to delete one item per press.
 
-In Delete Settings you can also have Delete Next remove grey items once the list is clear, and have unsellable known recipes added to the list for you. All of those are off until you turn them on.
+In Delete Settings you can also have Delete Next remove quest items you no longer need (finished quests, or quests your character can never take), and grey items once the list is clear, and have unsellable known recipes added to the list for you. **Skip typing DELETE** fills in the word the game asks for when you delete a rare item that vendors won't buy, or one Delete Next removes; you still click Yes. All of those are off until you turn them on.
 
 ### Processes your bags
 
