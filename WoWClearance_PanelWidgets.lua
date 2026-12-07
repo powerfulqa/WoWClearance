@@ -430,7 +430,32 @@ end
 local function MakeHelpIcon(parent, anchorWidget, anchorPoint, relPoint, xOff, yOff, entryId)
     local btn = CreateFrame("Button", nil, parent)
     btn:SetSize(20, 20)
-    btn:SetPoint(anchorPoint, anchorWidget, relPoint, xOff or 4, yOff or 0)
+    if
+        anchorPoint == "LEFT"
+        and relPoint == "RIGHT"
+        and anchorWidget.GetObjectType
+        and anchorWidget:GetObjectType() == "FontString"
+    then
+        -- Beside the end of the text, not the label box's right edge: most
+        -- labels get the panel's full width (setPanelWidth), which put the
+        -- icon at the far right, half under the scroll bar. Placed again
+        -- whenever the text, its font or its width changes.
+        local function place()
+            local w = anchorWidget:GetStringWidth() or 0
+            local box = anchorWidget:GetWidth() or 0
+            if box > 0 and box < w then
+                w = box
+            end
+            btn:ClearAllPoints()
+            btn:SetPoint("LEFT", anchorWidget, "LEFT", w + (xOff or 4), yOff or 0)
+        end
+        for _, method in ipairs({ "SetText", "SetFormattedText", "SetFont", "SetFontObject", "SetWidth" }) do
+            hooksecurefunc(anchorWidget, method, place)
+        end
+        place()
+    else
+        btn:SetPoint(anchorPoint, anchorWidget, relPoint, xOff or 4, yOff or 0)
+    end
     btn:RegisterForClicks("LeftButtonUp")
 
     local fs = btn:CreateFontString(nil, "ARTWORK", "GameFontNormal")

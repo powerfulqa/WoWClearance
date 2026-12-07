@@ -17,6 +17,8 @@ this one.
 - **Fixed: the "Track loot and gold per hour" switch showed the wrong
   state.** Turned off and reloaded, it still looked on. The setting itself
   was saved correctly; only the switch read it wrong.
+- **Fixed: [?] help icons sit beside their label.** On checkbox rows they
+  were pushed to the far right of the page, partly under the scroll bar.
 
 ### v0.10.0
 
