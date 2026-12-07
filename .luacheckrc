@@ -127,7 +127,7 @@ read_globals = {
     "IsInGuild", "CanGuildBankRepair", "GetGuildBankWithdrawMoney", "GetGuildBankMoney",
 
     -- Unit / player
-    "UnitName", "UnitExists", "UnitClass", "UnitRace", "UnitFactionGroup",
+    "UnitName", "UnitGUID", "UnitExists", "UnitClass", "UnitRace", "UnitFactionGroup",
     -- "First Surname" on Forever (NameUtil.lua), the spelling of message senders.
     "GetUnitName",
     "IsMounted",

@@ -14,6 +14,9 @@ this one.
   automatic detection could leave a window plain for up to 20 seconds.
   Turn it off with **Use DaylightUI look** on the main page, or in
   WoWClearance's section of DaylightUI's options, then type `/reload`.
+- **Fixed: the "Track loot and gold per hour" switch showed the wrong
+  state.** Turned off and reloaded, it still looked on. The setting itself
+  was saved correctly; only the switch read it wrong.
 
 ### v0.10.0
 

@@ -852,7 +852,11 @@ local function BuildMainPanel(panel, content)
             historyBtn,
             L["Track loot and gold per hour (reloads the UI)"],
             function()
-                return C_AddOns.GetAddOnEnableState(WC_LOOT_MODULE, UnitName("player")) > Enum.AddOnEnableState.None
+                -- The AddOn list knows a character by its GUID, as the game's
+                -- own list passes it. A name (on Forever, the first name
+                -- only) is not recognised, so the box did not follow the
+                -- module's real state.
+                return C_AddOns.GetAddOnEnableState(WC_LOOT_MODULE, UnitGUID("player")) > Enum.AddOnEnableState.None
             end,
             function(v)
                 if v then
