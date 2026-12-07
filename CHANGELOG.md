@@ -6,7 +6,10 @@ release history is in [its own changelog](https://github.com/powerfulqa/EbonClea
 Version numbers there belong to that project and do not continue into
 this one.
 
-### Unreleased
+### v0.10.0
+
+Two new delete options, simpler settings pages, and less work per bag
+update.
 
 - **New: Mark used quest items for deletion.** Delete Next can now
   remove quest items you no longer need: items for quests you have
@@ -17,6 +20,31 @@ this one.
   game ask you to type DELETE. With this on, WoWClearance types it for
   you for items vendors won't buy and for items Delete Next removes. You
   still click Yes. Off until you turn it on, in Delete Settings.
+- **One speed setting.** Merchant Settings has a single Normal / Fast /
+  Turbo choice in place of the interval slider and the Fast Mode and
+  Turbo Mode boxes. A speed you set by hand shows as Custom.
+- **One Sell List page.** Switch between "This character" and "All
+  characters" at the top instead of using two pages.
+- **New installs start on the Recommended preset**, and Quickstart shows
+  it as active. The welcome line now says the addon is on and sells junk
+  at your next vendor; the "Enabled" line on every login is gone.
+- **Plainer text** in Quickstart, the preset descriptions, the main page
+  and Help. Presets now list every change they make.
+- **Less work in busy bags.** Sell borders skip slots a pending bag
+  update will repaint, the Delete List no longer reads a tooltip per item
+  at login, and the Loot Log History view rebuilds at most every 5
+  seconds.
+- **Vendor chat:** one "Sold N items for X." line per visit, also when
+  you close the merchant early. "Nothing to sell." shows only for Force
+  Sell.
+- **Slash commands:** `/wc clean apply` asks first, an unknown command
+  says so, and `/wc help` lists `sellinfo`. `/wc perf` now shows the
+  game's own addon timings for WoWClearance, the Loot module and all
+  addons.
+- **Bug report** says why sell borders may be missing.
+- **Removed:** `/wc guildtest`, `/wcdebug`, "Show item ID in tooltip" and
+  the Resilience auto-mark (Forever gear has no Resilience). Old saved
+  values are left in place and read by nothing.
 
 ### v0.9.1
 
